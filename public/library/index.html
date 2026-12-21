@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trio Debate 公開ディベート図書館｜Gemini・Claude・GPT の 3 者討論アーカイブ</title>
+<meta name="description" content="Gemini (agy)・Claude (claude)・GPT (codex) の 3 大 AI に同一資料を渡し、ブラインド独立意見→相互反論→最終合意までを自動実行した実録ディベート図書館。AIハーネス、GPU/CUDA、ML評価の実務論争を収録。">
+<link rel="canonical" href="https://researchnote.org/trio-debate/library/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Research Note">
+<meta property="og:title" content="Trio Debate 公開ディベート図書館｜Gemini・Claude・GPT の 3 者討論アーカイブ">
+<meta property="og:description" content="Gemini (agy)・Claude (claude)・GPT (codex) の 3 大 AI に同一資料を渡し、ブラインド独立意見→相互反論→最終合意までを自動実行した実録ディベート図書館。AIハーネス、GPU/CUDA、ML評価の実務論争を収録。">
+<meta property="og:url" content="https://researchnote.org/trio-debate/library/">
+<meta property="og:image" content="https://researchnote.org/trio-debate/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Trio Debate 公開ディベート図書館｜Gemini・Claude・GPT の 3 者討論アーカイブ", "description": "Gemini (agy)・Claude (claude)・GPT (codex) の 3 大 AI に同一資料を渡し、ブラインド独立意見→相互反論→最終合意までを自動実行した実録ディベート図書館。AIハーネス、GPU/CUDA、ML評価の実務論争を収録。", "url": "https://researchnote.org/trio-debate/library/", "mainEntity": {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？", "url": "https://researchnote.org/trio-debate/library/harness-vs-wrapper/"}, {"@type": "ListItem", "position": 2, "name": "Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件", "url": "https://researchnote.org/trio-debate/library/triton-vs-cuda/"}, {"@type": "ListItem", "position": 3, "name": "単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル", "url": "https://researchnote.org/trio-debate/library/ml-eval-rigor/"}]}}</script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f4f3ef; --paper:#ffffff; --ink:#1d1d1b; --sub:#5a5852; --line:#dcd9d0;
+  --code-bg:#191c22; --code-ink:#e8eaed; --code-dim:#8d94a0;
+  --accent:#2563eb; --accent-soft:#e6effd; --green:#0f766e; --warm:#d97706;
+  --gem:#2563eb; --cla:#d97706; --gpt:#0f766e;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#121316; --paper:#1b1d22; --ink:#ecebe7; --sub:#a3a6ad; --line:#2e313a;
+    --accent:#60a5fa; --accent-soft:#1c2940; --green:#2dd4bf; --warm:#fbbf24;
+    --gem:#60a5fa; --cla:#fbbf24; --gpt:#2dd4bf;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;line-height:1.85;font-size:16px}
+a{color:var(--accent)}
+code,pre{font-family:"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK JP",monospace}
+:not(pre)>code{background:var(--accent-soft);padding:1px 6px;border-radius:4px;font-size:.88em}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header.hero{background:var(--code-bg);color:#f3f4f6;padding:44px 0 38px;border-bottom:4px solid var(--accent)}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;color:#93c5fd;margin:0 0 10px;text-transform:uppercase}
+.hero h1{font-size:clamp(24px,4.6vw,36px);line-height:1.38;margin:0 0 14px}
+.hero .lead{font-size:16px;max-width:46em;margin:0 0 16px;color:#d1d5db}
+.hero-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{display:inline-block;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;border:1px solid #475569;color:#f3f4f6}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:22px}
+.stat{background:#111318;border:1px solid #2b303b;border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:19px;color:#fff}
+.stat span{font-size:12.5px;color:#9ca3af}
+main{padding:12px 0 64px}
+section{margin:44px 0}
+h2{font-size:22px;line-height:1.45;margin:0 0 14px;padding-top:10px;border-top:3px solid var(--ink)}
+h2 .no{color:var(--accent);margin-right:.4em}
+h3{font-size:18px;margin:22px 0 8px}
+h4{font-size:16px;margin:16px 0 6px}
+p{margin:0 0 .95em}
+ul,ol{margin:0 0 1em;padding-left:1.35em}
+li{margin:.35em 0}
+blockquote{margin:12px 0;padding:10px 16px;border-left:4px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.crumb{font-size:13.5px;color:#cbd5e1;margin:0 0 12px}
+.crumb a{color:#93c5fd;text-decoration:none}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:16px 0}
+.callout{background:var(--paper);border-left:5px solid var(--accent);padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--paper)}
+th,td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--sub);font-weight:700;background:var(--bg)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.codebox{position:relative;margin:14px 0}
+.codehead{display:flex;justify-content:space-between;align-items:center;background:#111318;color:#cbd5e1;padding:7px 14px;border-radius:10px 10px 0 0;font-size:12.5px;border:1px solid #2b303b;border-bottom:0}
+.copybtn{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:600}
+pre.code{background:var(--code-bg);color:var(--code-ink);margin:0;padding:15px 16px;border-radius:0 0 10px 10px;border:1px solid #2b303b;font-size:12.8px;line-height:1.62;overflow:auto;max-height:560px}
+pre.code.solo{border-radius:10px;margin:12px 0}
+.arch{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin:18px 0;overflow-x:auto}
+.arch svg{width:100%;min-width:620px;height:auto;display:block}
+.bars{margin:14px 0}
+.barrow{display:grid;grid-template-columns:150px 1fr 72px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bartrack{background:var(--bg);border:1px solid var(--line);border-radius:6px;height:22px;overflow:hidden}
+.barfill{height:100%;border-radius:5px}
+.barfill.gem{background:var(--gem)}.barfill.cla{background:var(--cla)}.barfill.gpt{background:var(--gpt)}
+dl.faq{margin:0}dl.faq dt{font-weight:700;margin-top:16px}dl.faq dd{margin:4px 0 0;color:var(--sub)}
+details.fullcode summary,details.brief summary{cursor:pointer;font-weight:700;padding:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+details.fullcode[open] summary,details.brief[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
+details.brief .brief-body{background:var(--paper);border:1px solid var(--line);border-radius:0 0 10px 10px;padding:16px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin:16px 0}
+.lib-card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;text-decoration:none;color:inherit;transition:.15s}
+.lib-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.07)}
+.lib-cat{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 9px;border-radius:999px;margin-bottom:8px;align-self:flex-start}
+.lib-card h3{margin:0 0 8px;font-size:17px;line-height:1.45;color:var(--ink)}
+.lib-card p{margin:0 0 12px;font-size:13.8px;color:var(--sub);flex:1}
+.lib-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:10px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--bg)}
+.pill.gem{border-color:var(--gem);color:var(--gem)}.pill.cla{border-color:var(--cla);color:var(--cla)}.pill.gpt{border-color:var(--gpt);color:var(--gpt)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.fbtn{font:inherit;font-size:13.5px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:600}
+.fbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:10;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:700}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel.hide{display:none}
+.speaker{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:18px 20px;margin:16px 0}
+.speaker.gem{border-left-color:var(--gem)}.speaker.cla{border-left-color:var(--cla)}.speaker.gpt{border-left-color:var(--gpt)}
+.speaker-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.speaker-name{font-weight:800;font-size:16.5px}
+.speaker.gem .speaker-name{color:var(--gem)}.speaker.cla .speaker-name{color:var(--cla)}.speaker.gpt .speaker-name{color:var(--gpt)}
+.speaker-time{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.share-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0}
+.share-btn{display:inline-block;padding:7px 15px;border-radius:999px;font-size:13.5px;font-weight:700;text-decoration:none;background:var(--ink);color:var(--bg)}
+@media(max-width:600px){.barrow{grid-template-columns:1fr 64px}.barrow .lbl{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="crumb"><a href="/">Trio Debate ハーネス</a> › 公開ディベート図書館</p>
+    <h1>Trio Debate 公開ディベート図書館</h1>
+    <p class="lead"><b>Gemini・Claude・GPT</b> の 3 大フロンティアモデルに同じ論点ブリーフを渡し、<b>Round 1（ブラインド独立意見）→ Round 2（相互反論）→ Round 3（最終合意）</b> を自動実行した生の討論アーカイブです。1 社だけでは出ない盲点の発見と、相互批判による撤回・収束の過程をそのまま読めます。</p>
+    <div class="hero-links">
+      <a class="btn primary" href="/">ハーネスの仕組み・全コードを見る</a>
+      <a class="btn" href="https://github.com/hikaru0706/trio-debate" target="_blank" rel="noopener">GitHub でコードを動かす ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section style="margin-top:24px">
+    <div class="filters"><button class="fbtn on" type="button" data-cat="">すべて</button><button class="fbtn" type="button" data-cat="harness">AIハーネス・設計</button><button class="fbtn" type="button" data-cat="gpu">GPU・CUDA 最適化</button><button class="fbtn" type="button" data-cat="ml-eval">ML 評価・再現性</button></div>
+    <div class="grid" id="libGrid"><a class="lib-card" data-cat="harness" href="/library/harness-vs-wrapper/"><span class="lib-cat">AIハーネス・設計</span><h3>自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？</h3><p>定額サブスク枠を活かす外側オーケストレーションの限界と、ハイブリッド構成の勝ち筋を 3 社が徹底討論。</p><div class="lib-meta"><span class="pill gem">Gemini 40s</span><span class="pill cla">Claude 50s</span><span class="pill gpt">GPT 82s</span></div></a><a class="lib-card" data-cat="gpu" href="/library/triton-vs-cuda/"><span class="lib-cat">GPU・CUDA 最適化</span><h3>Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件</h3><p>Blackwell (sm_120)・Shared Memory 101KB の壁・AI コーディング時代のカーネル最適化優先順位を 3 社が激論。</p><div class="lib-meta"><span class="pill gem">Gemini 48s</span><span class="pill cla">Claude 70s</span><span class="pill gpt">GPT 93s</span></div></a><a class="lib-card" data-cat="ml-eval" href="/library/ml-eval-rigor/"><span class="lib-cat">ML 評価・再現性</span><h3>単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル</h3><p>コンシューマー GPU 1 枚の予算でペア設計・事前登録・効果量区間をどう組むか、コンペ・査読の改革案まで 3 社が議論。</p><div class="lib-meta"><span class="pill gem">Gemini 57s</span><span class="pill cla">Claude 46s</span><span class="pill gpt">GPT 90s</span></div></a></div>
+  </section>
+
+  <section class="card">
+    <h3 style="margin-top:0">この図書館のディベートはどうやって作っているか</h3>
+    <p style="margin-bottom:0">すべての記事は <a href="/">trio_debate.py</a>（Python 標準ライブラリのみの 320 行ハーネス）で <code>agy</code>・<code>claude</code>・<code>codex</code> を実際に並列実行し、生成された生の Markdown ログをそのままページ化しています（人手による結論の捏造や改変はしていません）。</p>
+  </section>
+</main>
+
+<script>
+document.querySelectorAll('.fbtn').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  const c = btn.dataset.cat;
+  document.querySelectorAll('#libGrid .lib-card').forEach(card => {
+    card.style.display = (!c || card.dataset.cat === c) ? '' : 'none';
+  });
+}));
+</script>
+<script async src="https://unei-dash.web.app/pv.js" data-site="researchnote"></script>
+</body>
+</html>

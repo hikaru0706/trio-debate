@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trio Debate ハーネス｜Gemini・Claude・GPT を Python で自動ディベートさせる外側ラッパー</title>
-<meta name="description" content="Antigravity CLI (agy)・Claude Code・Codex CLI を Python 標準ライブラリだけで並列オーケストレーションし、定額サブスク枠・読み取り専用で 3 者ブラインドディベート＆相互反論を回すハーネスの設計と全コード解説。">
+<meta name="description" content="Antigravity CLI (agy)・Claude Code・Codex CLI を Python 標準ライブラリだけで並列オーケストレーションし、定額サブスク枠・読み取り専用で 3 者ブラインドディベート＆相互反論を回すハーネスの設計・全コード・公開ディベート図書館。">
 <link rel="canonical" href="https://researchnote.org/trio-debate/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Research Note">
 <meta property="og:title" content="Trio Debate ハーネス｜Gemini・Claude・GPT を Python で自動ディベートさせる外側ラッパー">
-<meta property="og:description" content="Antigravity CLI (agy)・Claude Code・Codex CLI を Python 標準ライブラリだけで並列オーケストレーションし、定額サブスク枠・読み取り専用で 3 者ブラインドディベート＆相互反論を回すハーネスの設計と全コード解説。">
+<meta property="og:description" content="Antigravity CLI (agy)・Claude Code・Codex CLI を Python 標準ライブラリだけで並列オーケストレーションし、定額サブスク枠・読み取り専用で 3 者ブラインドディベート＆相互反論を回すハーネスの設計・全コード・公開ディベート図書館。">
 <meta property="og:url" content="https://researchnote.org/trio-debate/">
 <meta property="og:image" content="https://researchnote.org/trio-debate/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Trio Debate ハーネス｜Gemini・Claude・GPT を Python で自動ディベートさせる外側ラッパー", "description": "Antigravity CLI (agy)・Claude Code・Codex CLI を Python 標準ライブラリだけで並列オーケストレーションし、定額サブスク枠・読み取り専用で 3 者ブラインドディベート＆相互反論を回すハーネスの設計と全コード解説。", "url": "https://researchnote.org/trio-debate/", "inLanguage": "ja", "datePublished": "2026-12-21", "dateModified": "2026-12-21", "author": {"@type": "Person", "name": "Hikaru Miyashita", "alternateName": "宮下 晃", "url": "https://researchnote.org/about/"}, "codeRepository": "https://github.com/hikaru0706/trio-debate", "programmingLanguage": "Python"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Trio Debate ハーネス｜Gemini・Claude・GPT を Python で自動ディベートさせる外側ラッパー", "description": "Antigravity CLI (agy)・Claude Code・Codex CLI を Python 標準ライブラリだけで並列オーケストレーションし、定額サブスク枠・読み取り専用で 3 者ブラインドディベート＆相互反論を回すハーネスの設計・全コード・公開ディベート図書館。", "url": "https://researchnote.org/trio-debate/", "inLanguage": "ja", "datePublished": "2026-12-21", "dateModified": "2026-12-21", "author": {"@type": "Person", "name": "Hikaru Miyashita", "alternateName": "宮下 晃", "url": "https://researchnote.org/about/"}, "codeRepository": "https://github.com/hikaru0706/trio-debate", "programmingLanguage": "Python"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "従量課金の API キーは必要ですか？", "acceptedAnswer": {"@type": "Answer", "text": "不要です。agy・claude・codex の各公式 CLI の正規ヘッドレス実行モードを呼び出す外側ラッパー設計なので、それぞれの既存の定額サブスク枠の範囲で規約準拠のまま動作します。"}}, {"@type": "Question", "name": "実行中にプロジェクトのファイルや稼働中の GPU 学習を壊しませんか？", "acceptedAnswer": {"@type": "Answer", "text": "壊しません。入力ファイルは外側 Python が読み込んでテキストとして渡し、Claude は --tools \"\"、Codex は -s read-only --ephemeral、agy は --disable-slash-commands＋ツール不使用指示で起動するため、対象リポジトリへ書き込みを行いません。"}}, {"@type": "Question", "name": "なぜ Round 1 を並列・ブラインドにして、Round 2 で相互反論させるのですか？", "acceptedAnswer": {"@type": "Answer", "text": "1 社ずつ順番に意見を見せると、後から発言するモデルが前のモデルに同調するバイアスが強く働きます。最初に独立レビューを並列取得し、Round 2 で互いの主張へ反論・撤回を強制することで、単体モデルでは見落とす穴や前提ミスが浮き彫りになります。"}}, {"@type": "Question", "name": "外部 Python パッケージのインストールは必要ですか？", "acceptedAnswer": {"@type": "Answer", "text": "不要です。concurrent.futures・subprocess・argparse・tempfile など Python 3 標準ライブラリのみで完結しており、pip install なしで動きます。"}}]}</script>
 <style>
 :root{
@@ -21,12 +21,14 @@
   --bg:#f4f3ef; --paper:#ffffff; --ink:#1d1d1b; --sub:#5a5852; --line:#dcd9d0;
   --code-bg:#191c22; --code-ink:#e8eaed; --code-dim:#8d94a0;
   --accent:#2563eb; --accent-soft:#e6effd; --green:#0f766e; --warm:#d97706;
+  --gem:#2563eb; --cla:#d97706; --gpt:#0f766e;
 }
 @media (prefers-color-scheme: dark){
   :root{
     color-scheme: dark;
     --bg:#121316; --paper:#1b1d22; --ink:#ecebe7; --sub:#a3a6ad; --line:#2e313a;
     --accent:#60a5fa; --accent-soft:#1c2940; --green:#2dd4bf; --warm:#fbbf24;
+    --gem:#60a5fa; --cla:#fbbf24; --gpt:#2dd4bf;
   }
 }
 *{box-sizing:border-box}
@@ -34,52 +36,79 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans",
 a{color:var(--accent)}
 code,pre{font-family:"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK JP",monospace}
 :not(pre)>code{background:var(--accent-soft);padding:1px 6px;border-radius:4px;font-size:.88em}
-.wrap{max-width:880px;margin:0 auto;padding:0 20px}
-header.hero{background:var(--code-bg);color:#f3f4f6;padding:48px 0 42px;border-bottom:4px solid var(--accent)}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header.hero{background:var(--code-bg);color:#f3f4f6;padding:44px 0 38px;border-bottom:4px solid var(--accent)}
 .eyebrow{font-size:12.5px;letter-spacing:.12em;color:#93c5fd;margin:0 0 10px;text-transform:uppercase}
-.hero h1{font-size:clamp(25px,4.8vw,38px);line-height:1.38;margin:0 0 14px}
-.hero .lead{font-size:16.5px;max-width:44em;margin:0 0 18px;color:#d1d5db}
+.hero h1{font-size:clamp(24px,4.6vw,36px);line-height:1.38;margin:0 0 14px}
+.hero .lead{font-size:16px;max-width:46em;margin:0 0 16px;color:#d1d5db}
 .hero-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .btn{display:inline-block;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;border:1px solid #475569;color:#f3f4f6}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn:hover{opacity:.9}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:22px}
 .stat{background:#111318;border:1px solid #2b303b;border-radius:10px;padding:12px 14px}
-.stat b{display:block;font-size:20px;color:#fff}
+.stat b{display:block;font-size:19px;color:#fff}
 .stat span{font-size:12.5px;color:#9ca3af}
 main{padding:12px 0 64px}
-section{margin:48px 0}
-h2{font-size:23px;line-height:1.45;margin:0 0 14px;padding-top:10px;border-top:3px solid var(--ink)}
+section{margin:44px 0}
+h2{font-size:22px;line-height:1.45;margin:0 0 14px;padding-top:10px;border-top:3px solid var(--ink)}
 h2 .no{color:var(--accent);margin-right:.4em}
-h3{font-size:18px;margin:26px 0 8px}
-p{margin:0 0 1em}
+h3{font-size:18px;margin:22px 0 8px}
+h4{font-size:16px;margin:16px 0 6px}
+p{margin:0 0 .95em}
+ul,ol{margin:0 0 1em;padding-left:1.35em}
+li{margin:.35em 0}
+blockquote{margin:12px 0;padding:10px 16px;border-left:4px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.crumb{font-size:13.5px;color:#cbd5e1;margin:0 0 12px}
+.crumb a{color:#93c5fd;text-decoration:none}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:16px 0}
 .callout{background:var(--paper);border-left:5px solid var(--accent);padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0}
-.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:16px 0}
-table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--paper)}
-th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
-th{font-size:13px;color:var(--sub);font-weight:700;background:var(--bg)}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--paper)}
+th,td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--sub);font-weight:700;background:var(--bg)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .codebox{position:relative;margin:14px 0}
 .codehead{display:flex;justify-content:space-between;align-items:center;background:#111318;color:#cbd5e1;padding:7px 14px;border-radius:10px 10px 0 0;font-size:12.5px;border:1px solid #2b303b;border-bottom:0}
 .copybtn{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:600}
-.copybtn:hover{opacity:.88}
 pre.code{background:var(--code-bg);color:var(--code-ink);margin:0;padding:15px 16px;border-radius:0 0 10px 10px;border:1px solid #2b303b;font-size:12.8px;line-height:1.62;overflow:auto;max-height:560px}
-pre.code.solo{border-radius:10px}
+pre.code.solo{border-radius:10px;margin:12px 0}
 .arch{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin:18px 0;overflow-x:auto}
 .arch svg{width:100%;min-width:620px;height:auto;display:block}
 .bars{margin:14px 0}
 .barrow{display:grid;grid-template-columns:150px 1fr 72px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
 .bartrack{background:var(--bg);border:1px solid var(--line);border-radius:6px;height:22px;overflow:hidden}
 .barfill{height:100%;border-radius:5px}
-.barfill.gem{background:#2563eb}
-.barfill.cla{background:#d97706}
-.barfill.gpt{background:#0f766e}
-dl.faq{margin:0}
-dl.faq dt{font-weight:700;margin-top:16px;color:var(--ink)}
-dl.faq dd{margin:4px 0 0;color:var(--sub)}
-details.fullcode summary{cursor:pointer;font-weight:700;padding:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px}
-details.fullcode[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
+.barfill.gem{background:var(--gem)}.barfill.cla{background:var(--cla)}.barfill.gpt{background:var(--gpt)}
+dl.faq{margin:0}dl.faq dt{font-weight:700;margin-top:16px}dl.faq dd{margin:4px 0 0;color:var(--sub)}
+details.fullcode summary,details.brief summary{cursor:pointer;font-weight:700;padding:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+details.fullcode[open] summary,details.brief[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
+details.brief .brief-body{background:var(--paper);border:1px solid var(--line);border-radius:0 0 10px 10px;padding:16px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin:16px 0}
+.lib-card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;text-decoration:none;color:inherit;transition:.15s}
+.lib-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.07)}
+.lib-cat{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 9px;border-radius:999px;margin-bottom:8px;align-self:flex-start}
+.lib-card h3{margin:0 0 8px;font-size:17px;line-height:1.45;color:var(--ink)}
+.lib-card p{margin:0 0 12px;font-size:13.8px;color:var(--sub);flex:1}
+.lib-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:10px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--bg)}
+.pill.gem{border-color:var(--gem);color:var(--gem)}.pill.cla{border-color:var(--cla);color:var(--cla)}.pill.gpt{border-color:var(--gpt);color:var(--gpt)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.fbtn{font:inherit;font-size:13.5px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:600}
+.fbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:10;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:700}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel.hide{display:none}
+.speaker{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:18px 20px;margin:16px 0}
+.speaker.gem{border-left-color:var(--gem)}.speaker.cla{border-left-color:var(--cla)}.speaker.gpt{border-left-color:var(--gpt)}
+.speaker-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.speaker-name{font-weight:800;font-size:16.5px}
+.speaker.gem .speaker-name{color:var(--gem)}.speaker.cla .speaker-name{color:var(--cla)}.speaker.gpt .speaker-name{color:var(--gpt)}
+.speaker-time{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.share-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0}
+.share-btn{display:inline-block;padding:7px 15px;border-radius:999px;font-size:13.5px;font-weight:700;text-decoration:none;background:var(--ink);color:var(--bg)}
 @media(max-width:600px){.barrow{grid-template-columns:1fr 64px}.barrow .lbl{grid-column:1/-1}}
 </style>
 </head>
@@ -88,23 +117,30 @@ details.fullcode[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
   <div class="wrap">
     <p class="eyebrow">Outer Orchestration Harness · Zero Dependencies · Python 320 Lines</p>
     <h1>Trio Debate ハーネス<br>Gemini・Claude・GPT を 3 者自動ディベートさせる</h1>
-    <p class="lead"><b>Antigravity CLI (<code>agy</code>)</b>・<b>Claude Code (<code>claude</code>)</b>・<b>Codex CLI (<code>codex</code>)</b> の 3 大公式 CLI を Python 標準ライブラリだけで並列オーケストレーションし、<b>定額サブスク枠のまま・読み取り専用</b>で「ブラインド独立レビュー → 相互反論 → 合意統合」を回す軽量ハーネスの仕組みと全ソースコードです。</p>
+    <p class="lead"><b>Antigravity CLI (<code>agy</code>)</b>・<b>Claude Code (<code>claude</code>)</b>・<b>Codex CLI (<code>codex</code>)</b> の 3 大公式 CLI を Python 標準ライブラリだけで並列オーケストレーションし、<b>定額サブスク枠のまま・読み取り専用</b>で「ブラインド独立レビュー → 相互反論 → 合意統合」を回す軽量ハーネスと公開ディベート図書館です。</p>
     <div class="hero-links">
-      <a class="btn primary" href="https://github.com/hikaru0706/trio-debate" target="_blank" rel="noopener">GitHub リポジトリを見る ↗</a>
+      <a class="btn primary" href="/library/">📚 公開ディベート図書館を読む（3本）→</a>
+      <a class="btn" href="https://github.com/hikaru0706/trio-debate" target="_blank" rel="noopener">GitHub リポジトリ ↗</a>
       <a class="btn" href="#full-code">全ソースコード（320行）</a>
-      <a class="btn" href="#usage">使い方・コマンド例</a>
-      <a class="btn" href="/harness/">姉妹ノート：生のレスポンスとハーネス</a>
+      <a class="btn" href="https://researchnote.org/harness/">姉妹ノート：生のレスポンスとハーネス</a>
     </div>
     <div class="stats">
       <div class="stat"><b>320 行</b><span>Python 標準ライブラリのみ</span></div>
       <div class="stat"><b>API 課金 ¥0</b><span>3社の公式CLI・定額枠を活用</span></div>
       <div class="stat"><b>Read-Only</b><span>稼働中GPUやリポジトリに無干渉</span></div>
-      <div class="stat"><b>6分26秒</b><span>3.5万字・3ラウンド実測完走</span></div>
+      <div class="stat"><b>3 本公開中</b><span>3者討論の実録アーカイブ</span></div>
     </div>
   </div>
 </header>
 
 <main class="wrap">
+
+<section id="library-preview">
+  <h2><span class="no">00</span>公開ディベート図書館（3 社の実録討論を読む）</h2>
+  <p>実際にこの <code>trio_debate.py</code> で <b>Gemini・Claude・GPT</b> を戦わせた生ログを収録しています。各ページで <b>Round 3（最終合意）・Round 2（相互反論）・Round 1（ブラインド独立意見）</b> をタブで切り替えられます。</p>
+  <div class="grid"><a class="lib-card" data-cat="harness" href="/library/harness-vs-wrapper/"><span class="lib-cat">AIハーネス・設計</span><h3>自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？</h3><p>定額サブスク枠を活かす外側オーケストレーションの限界と、ハイブリッド構成の勝ち筋を 3 社が徹底討論。</p><div class="lib-meta"><span class="pill gem">Gemini 40s</span><span class="pill cla">Claude 50s</span><span class="pill gpt">GPT 82s</span></div></a><a class="lib-card" data-cat="gpu" href="/library/triton-vs-cuda/"><span class="lib-cat">GPU・CUDA 最適化</span><h3>Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件</h3><p>Blackwell (sm_120)・Shared Memory 101KB の壁・AI コーディング時代のカーネル最適化優先順位を 3 社が激論。</p><div class="lib-meta"><span class="pill gem">Gemini 48s</span><span class="pill cla">Claude 70s</span><span class="pill gpt">GPT 93s</span></div></a><a class="lib-card" data-cat="ml-eval" href="/library/ml-eval-rigor/"><span class="lib-cat">ML 評価・再現性</span><h3>単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル</h3><p>コンシューマー GPU 1 枚の予算でペア設計・事前登録・効果量区間をどう組むか、コンペ・査読の改革案まで 3 社が議論。</p><div class="lib-meta"><span class="pill gem">Gemini 57s</span><span class="pill cla">Claude 46s</span><span class="pill gpt">GPT 90s</span></div></a></div>
+  <p><a href="/library/" style="font-weight:700">すべてのディベートを図書館一覧で見る →</a></p>
+</section>
 
 <section id="why">
   <h2><span class="no">01</span>なぜ「外側ラッパー・ハーネス」なのか</h2>
@@ -119,13 +155,10 @@ details.fullcode[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
           <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
         </marker>
       </defs>
-      <!-- Input -->
       <rect x="10" y="95" width="125" height="80" rx="10" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>
       <text x="72" y="126" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">入力ファイル群</text>
       <text x="72" y="146" text-anchor="middle" font-size="11" fill="var(--sub)">load_context()</text>
       <text x="72" y="162" text-anchor="middle" font-size="10.5" fill="var(--sub)">同一条件で束ねる</text>
-
-      <!-- Round 1 -->
       <rect x="170" y="16" width="175" height="238" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="5 3"/>
       <text x="257" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Round 1：ブラインド並列</text>
       <rect x="186" y="52" width="143" height="52" rx="8" fill="var(--paper)" stroke="#2563eb" stroke-width="1.8"/>
@@ -137,8 +170,6 @@ details.fullcode[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
       <rect x="186" y="180" width="143" height="52" rx="8" fill="var(--paper)" stroke="#0f766e" stroke-width="1.8"/>
       <text x="257" y="202" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">GPT (codex exec)</text>
       <text x="257" y="220" text-anchor="middle" font-size="10.5" fill="var(--sub)">実装・リーク 視点</text>
-
-      <!-- Round 2 -->
       <rect x="385" y="16" width="175" height="238" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="5 3"/>
       <text x="472" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="var(--warm)">Round 2：相互反論並列</text>
       <rect x="401" y="52" width="143" height="52" rx="8" fill="var(--paper)" stroke="#2563eb" stroke-width="1.8"/>
@@ -150,24 +181,18 @@ details.fullcode[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
       <rect x="401" y="180" width="143" height="52" rx="8" fill="var(--paper)" stroke="#0f766e" stroke-width="1.8"/>
       <text x="472" y="202" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">GPT 反論</text>
       <text x="472" y="220" text-anchor="middle" font-size="10.5" fill="var(--sub)">他2者の採否・修正</text>
-
-      <!-- Round 3 -->
       <rect x="600" y="62" width="150" height="146" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
       <text x="675" y="94" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">Round 3：議長統合</text>
       <text x="675" y="116" text-anchor="middle" font-size="11" fill="var(--sub)">合意テーブル</text>
       <text x="675" y="134" text-anchor="middle" font-size="11" fill="var(--sub)">対立点と判断基準</text>
       <text x="675" y="152" text-anchor="middle" font-size="11" fill="var(--sub)">推奨タイムライン</text>
       <text x="675" y="184" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">debate.md / .live.md</text>
-
-      <!-- Arrows -->
       <line x1="135" y1="135" x2="180" y2="78" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
       <line x1="135" y1="135" x2="180" y2="142" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
       <line x1="135" y1="135" x2="180" y2="206" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
-
       <line x1="345" y1="135" x2="395" y2="78" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
       <line x1="345" y1="135" x2="395" y2="142" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
       <line x1="345" y1="135" x2="395" y2="206" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
-
       <line x1="560" y1="135" x2="594" y2="135" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
     </svg>
   </div>
@@ -175,7 +200,7 @@ details.fullcode[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
 
 <section id="clis">
   <h2><span class="no">02</span>3 大公式 CLI を安全に叩く実装の詳細</h2>
-  <p>各 CLI はヘッドレス実行の引数・標準入力の受け取り方・読み取り専用ガードの方法が少しずつ異なります。ハーネス側で 3 つのラッパー関数（<code>run_agy</code>・<code>run_claude</code>・<code>run_codex</code>）に吸収し、共通の <code>(text, elapsed_sec)</code> インタフェースへ揃えています。</p>
+  <p>各 CLI の非対話起動・読み取り専用ガード・出力取得の差異を 3 つのラッパー関数（<code>run_agy</code>・<code>run_claude</code>・<code>run_codex</code>）に吸収し、共通の <code>(text, elapsed_sec)</code> インタフェースへ揃えています。</p>
   <div class="tblwrap">
     <table>
       <thead><tr><th>モデル / CLI</th><th>非対話起動フラグ</th><th>読み取り専用・副作用防止</th><th>出力の取り方</th></tr></thead>
@@ -186,7 +211,6 @@ details.fullcode[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
       </tbody>
     </table>
   </div>
-
   <div class="codebox">
     <div class="codehead"><span>trio_debate.py — 3 つの CLI ランナー関数（実コード）</span><button class="copybtn" data-copy="runners">コピー</button></div>
     <pre class="code" id="runners">def run_agy(prompt: str, model: str, timeout: int) -&gt; tuple[str, float]:
@@ -248,13 +272,11 @@ def run_codex(prompt: str, model: str | None, workdir: str, timeout: int) -&gt; 
         if os.path.exists(out_path):
             os.unlink(out_path)</pre>
   </div>
-  <p>特に <code>codex exec</code> は標準出力に思考ログや実行メタデータが混ざることがあるため、<code>-o</code> で一時ファイルへ<strong>最終メッセージのみ</strong>を書き出させて読み戻し、<code>finally</code> で確実に掃除しています。<code>claude</code> は <code>--tools ""</code> を渡すことでファイル変更やシェル実行を物理的にゼロ化しています。</p>
 </section>
 
 <section id="orchestration">
   <h2><span class="no">03</span>並列実行・リアルタイム観戦・同調バイアス除去</h2>
-  <h3>同一コンテキスト配布と並列実行（<code>ThreadPoolExecutor</code>）</h3>
-  <p>各モデルに自分でファイル探索をさせると、読んだ範囲の違いでレビュー品質がブレたり、作業ツリーを汚すリスクが出ます。そこで外側 Python の <code>load_context()</code> が対象ファイルを 1 回だけ読み込んで 1 つのテキストに束ね、<code>ThreadPoolExecutor(max_workers=3)</code> で 3 社へ同時投入します。<code>as_completed()</code> で終わったモデルから即座に <code>.live.md</code> へ追記するため、別ターミナルから <code>tail -f</code> でリアルタイムに議論の進行を観戦できます。</p>
+  <p>外側 Python の <code>load_context()</code> が対象ファイルを 1 回だけ束ね、<code>ThreadPoolExecutor(max_workers=3)</code> で 3 社へ同時投入します。<code>as_completed()</code> で終わったモデルから即座に <code>.live.md</code> へ追記するため、<code>tail -f</code> でリアルタイムに議論の進行を観戦できます。</p>
   <div class="codebox">
     <div class="codehead"><span>trio_debate.py — コンテキスト梱包と並列実行＋逐次書き出し</span><button class="copybtn" data-copy="parallel">コピー</button></div>
     <pre class="code" id="parallel">def load_context(paths: list[str], max_chars_per_file: int = 24000) -&gt; str:
@@ -286,9 +308,6 @@ def run_parallel_round(tasks: dict[str, callable], on_done=None) -&gt; dict[str,
                 on_done(name, results[name][0], results[name][1])
     return results</pre>
   </div>
-
-  <h3>同調バイアスを壊す Round 2 / Round 3 プロンプト</h3>
-  <p>LLM に他者の意見を見せると「素晴らしい指摘です」と同調しがちです。Round 1 を完全ブラインドにした上で、Round 2 では<strong>「単なる同調は禁止」「反論・優先度の引き下げ・見落としを遠慮なく書く」</strong>と明示的に対立を要求し、最後に Round 3 の議長が「3/3 完全合意」と「意見が割れたトレードオフ」を分離してテーブル化します。</p>
   <div class="codebox">
     <div class="codehead"><span>trio_debate.py — 相互反論（Round 2）と議長統合（Round 3）</span><button class="copybtn" data-copy="prompts">コピー</button></div>
     <pre class="code" id="prompts">def round2_prompt(topic: str, context: str, me: str, r1_outputs: dict[str, str]) -&gt; str:
@@ -338,7 +357,7 @@ def round3_prompt(topic: str, r1: dict[str, str], r2: dict[str, str]) -&gt; str:
 
 <section id="bench">
   <h2><span class="no">04</span>実測データ：3.5 万字の ML 研究論文査読で回した結果</h2>
-  <p>実際に手元の機械学習論文ドラフト・結果テーブル・実験 README の 5 ファイル（計 <b>35,580 文字</b>）を入力し、RTX 5070 で本実験の学習を回したまま裏側で 3 ラウンド完走させたときの実測タイムです。</p>
+  <p>機械学習論文ドラフト・結果テーブル・実験 README の 5 ファイル（計 <b>35,580 文字</b>）を入力し、RTX 5070 で本実験の学習を回したまま裏側で 3 ラウンド完走させた実測タイムです。</p>
   <div class="card">
     <div class="bars">
       <div class="barrow"><span class="lbl">R1 Gemini (agy)</span><div class="bartrack"><div class="barfill gem" style="width:42.3%"></div></div><span class="num">67.0 s</span></div>
@@ -349,49 +368,31 @@ def round3_prompt(topic: str, r1: dict[str, str], r2: dict[str, str]) -&gt; str:
       <div class="barrow"><span class="lbl">R2 Claude (claude)</span><div class="bartrack"><div class="barfill cla" style="width:98.9%"></div></div><span class="num">156.6 s</span></div>
       <div class="barrow"><span class="lbl">R3 議長統合 (agy)</span><div class="bartrack"><div class="barfill gem" style="width:44.6%"></div></div><span class="num">70.7 s</span></div>
     </div>
-    <p style="margin:10px 0 0;font-size:14px;color:var(--sub)">7 回のモデル呼び出しの合計処理時間は <b>772.6 秒（約 12.9 分）</b>ですが、Round 1・Round 2 を 3 並列化したことで実経過時間は <b>386 秒（6 分 26 秒）</b>・約 2 倍に短縮されました。</p>
-  </div>
-  <div class="card">
-    <h3 style="margin-top:0">単体モデルでは起きなかった「異種衝突の効用」</h3>
-    <ul style="margin:0;padding-left:1.3em">
-      <li><b>1 社だけが気づいたデータ前処理の盲点</b>：GPT が前処理パイプラインのゼロ埋め領域とタイルサイズ拡大の交絡を発見し、Round 2 で Gemini・Claude の双方が「最優先で監査すべき仮説」として即採用。</li>
-      <li><b>相互批判による自己撤回（収束）</b>：Round 1 で Gemini が出した「実験の早期打ち切り案」を他 2 社が統計的検出力・optional stopping の観点で批判 → Round 2 で Gemini が自ら撤回。逆に Claude が出した「階層モデル案」も巻物自由度の不足を指摘され Round 2 で撤回。</li>
-      <li><b>合意と未解決論点の分離</b>：3 者が完全一致した必須アクションと、意見が割れた判断ポイント（実行タイミング・追加実験の採否）が自動で整理され、人間の意思決定コストが大幅に下がりました。</li>
-    </ul>
+    <p style="margin:10px 0 0;font-size:14px;color:var(--sub)">7 回の呼び出し合計は <b>772.6 秒（約 12.9 分）</b>ですが、3 並列化により実経過時間は <b>386 秒（6 分 26 秒）</b>に短縮されました。</p>
   </div>
 </section>
 
 <section id="usage">
   <h2><span class="no">05</span>使い方（コピペで即実行）</h2>
-  <p><code>agy</code>・<code>claude</code>・<code>codex</code> の 3 つがログイン済みであれば、Python 3 だけで追加インストールなしに動きます。</p>
   <div class="codebox">
     <div class="codehead"><span>基本コマンド（general / code / paper モード切替対応）</span><button class="copybtn" data-copy="cmd">コピー</button></div>
     <pre class="code" id="cmd">git clone https://github.com/hikaru0706/trio-debate.git
 cd trio-debate
 
-# 1. 論文・実験設計の査読ディベート
 python3 trio_debate.py \
   --mode paper \
   --topic "実験設計の交絡と次の一手を厳密に議論する" \
   --files paper.tex tab_effects.tex README.md \
   --out out/debate_paper.md
 
-# 2. コードレビュー（バグ・競合・設計欠陥の洗い出し）
-python3 trio_debate.py \
-  --mode code \
-  --topic "競合状態・エッジケース・性能ボトルネックのレビュー" \
-  --files src/worker.py src/queue.py \
-  --out out/debate_code.md
-
-# 3. 別ターミナルでリアルタイム観戦（1発言ごとに追記）
+# 別ターミナルでリアルタイム観戦
 tail -f out/debate_paper.live.md</pre>
   </div>
 </section>
 
 <section id="full-code">
   <h2><span class="no">06</span>全ソースコード（<code>trio_debate.py</code>）</h2>
-  <p>このページはビルド時に実際の <code>trio_debate.py</code>（320 行）を読み込んで埋め込んでいるため、GitHub リポジトリ上の実コードと常に完全一致しています。</p>
-  <details class="fullcode" open>
+  <details class="fullcode">
     <summary>trio_debate.py 全文を表示（320 行・MIT License）</summary>
     <div class="codebox" style="margin:0">
       <div class="codehead" style="border-radius:0"><span>trio_debate.py</span><button class="copybtn" data-copy="fullsrc">全文コピー</button></div>

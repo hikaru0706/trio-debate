@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？｜Trio Debate 図書館</title>
+<meta name="description" content="定額サブスク枠を活かす外側オーケストレーションの限界と、ハイブリッド構成の勝ち筋を 3 社が徹底討論。 Gemini・Claude・GPT による3者ブラインド独立レビュー・相互反論・最終合意の全記録。">
+<link rel="canonical" href="https://researchnote.org/trio-debate/library/harness-vs-wrapper/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Research Note">
+<meta property="og:title" content="自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？｜Trio Debate 図書館">
+<meta property="og:description" content="定額サブスク枠を活かす外側オーケストレーションの限界と、ハイブリッド構成の勝ち筋を 3 社が徹底討論。 Gemini・Claude・GPT による3者ブラインド独立レビュー・相互反論・最終合意の全記録。">
+<meta property="og:url" content="https://researchnote.org/trio-debate/library/harness-vs-wrapper/">
+<meta property="og:image" content="https://researchnote.org/trio-debate/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？", "description": "定額サブスク枠を活かす外側オーケストレーションの限界と、ハイブリッド構成の勝ち筋を 3 社が徹底討論。 Gemini・Claude・GPT による3者ブラインド独立レビュー・相互反論・最終合意の全記録。", "url": "https://researchnote.org/trio-debate/library/harness-vs-wrapper/", "inLanguage": "ja", "datePublished": "2026-12-21", "author": {"@type": "Person", "name": "Hikaru Miyashita", "alternateName": "宮下 晃", "url": "https://researchnote.org/about/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trio Debate ハーネス", "item": "https://researchnote.org/trio-debate/"}, {"@type": "ListItem", "position": 2, "name": "公開ディベート図書館", "item": "https://researchnote.org/trio-debate/library/"}, {"@type": "ListItem", "position": 3, "name": "自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？", "item": "https://researchnote.org/trio-debate/library/harness-vs-wrapper/"}]}</script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f4f3ef; --paper:#ffffff; --ink:#1d1d1b; --sub:#5a5852; --line:#dcd9d0;
+  --code-bg:#191c22; --code-ink:#e8eaed; --code-dim:#8d94a0;
+  --accent:#2563eb; --accent-soft:#e6effd; --green:#0f766e; --warm:#d97706;
+  --gem:#2563eb; --cla:#d97706; --gpt:#0f766e;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#121316; --paper:#1b1d22; --ink:#ecebe7; --sub:#a3a6ad; --line:#2e313a;
+    --accent:#60a5fa; --accent-soft:#1c2940; --green:#2dd4bf; --warm:#fbbf24;
+    --gem:#60a5fa; --cla:#fbbf24; --gpt:#2dd4bf;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;line-height:1.85;font-size:16px}
+a{color:var(--accent)}
+code,pre{font-family:"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK JP",monospace}
+:not(pre)>code{background:var(--accent-soft);padding:1px 6px;border-radius:4px;font-size:.88em}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header.hero{background:var(--code-bg);color:#f3f4f6;padding:44px 0 38px;border-bottom:4px solid var(--accent)}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;color:#93c5fd;margin:0 0 10px;text-transform:uppercase}
+.hero h1{font-size:clamp(24px,4.6vw,36px);line-height:1.38;margin:0 0 14px}
+.hero .lead{font-size:16px;max-width:46em;margin:0 0 16px;color:#d1d5db}
+.hero-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{display:inline-block;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;border:1px solid #475569;color:#f3f4f6}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:22px}
+.stat{background:#111318;border:1px solid #2b303b;border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:19px;color:#fff}
+.stat span{font-size:12.5px;color:#9ca3af}
+main{padding:12px 0 64px}
+section{margin:44px 0}
+h2{font-size:22px;line-height:1.45;margin:0 0 14px;padding-top:10px;border-top:3px solid var(--ink)}
+h2 .no{color:var(--accent);margin-right:.4em}
+h3{font-size:18px;margin:22px 0 8px}
+h4{font-size:16px;margin:16px 0 6px}
+p{margin:0 0 .95em}
+ul,ol{margin:0 0 1em;padding-left:1.35em}
+li{margin:.35em 0}
+blockquote{margin:12px 0;padding:10px 16px;border-left:4px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.crumb{font-size:13.5px;color:#cbd5e1;margin:0 0 12px}
+.crumb a{color:#93c5fd;text-decoration:none}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:16px 0}
+.callout{background:var(--paper);border-left:5px solid var(--accent);padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--paper)}
+th,td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--sub);font-weight:700;background:var(--bg)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.codebox{position:relative;margin:14px 0}
+.codehead{display:flex;justify-content:space-between;align-items:center;background:#111318;color:#cbd5e1;padding:7px 14px;border-radius:10px 10px 0 0;font-size:12.5px;border:1px solid #2b303b;border-bottom:0}
+.copybtn{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:600}
+pre.code{background:var(--code-bg);color:var(--code-ink);margin:0;padding:15px 16px;border-radius:0 0 10px 10px;border:1px solid #2b303b;font-size:12.8px;line-height:1.62;overflow:auto;max-height:560px}
+pre.code.solo{border-radius:10px;margin:12px 0}
+.arch{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin:18px 0;overflow-x:auto}
+.arch svg{width:100%;min-width:620px;height:auto;display:block}
+.bars{margin:14px 0}
+.barrow{display:grid;grid-template-columns:150px 1fr 72px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bartrack{background:var(--bg);border:1px solid var(--line);border-radius:6px;height:22px;overflow:hidden}
+.barfill{height:100%;border-radius:5px}
+.barfill.gem{background:var(--gem)}.barfill.cla{background:var(--cla)}.barfill.gpt{background:var(--gpt)}
+dl.faq{margin:0}dl.faq dt{font-weight:700;margin-top:16px}dl.faq dd{margin:4px 0 0;color:var(--sub)}
+details.fullcode summary,details.brief summary{cursor:pointer;font-weight:700;padding:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+details.fullcode[open] summary,details.brief[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
+details.brief .brief-body{background:var(--paper);border:1px solid var(--line);border-radius:0 0 10px 10px;padding:16px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin:16px 0}
+.lib-card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;text-decoration:none;color:inherit;transition:.15s}
+.lib-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.07)}
+.lib-cat{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 9px;border-radius:999px;margin-bottom:8px;align-self:flex-start}
+.lib-card h3{margin:0 0 8px;font-size:17px;line-height:1.45;color:var(--ink)}
+.lib-card p{margin:0 0 12px;font-size:13.8px;color:var(--sub);flex:1}
+.lib-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:10px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--bg)}
+.pill.gem{border-color:var(--gem);color:var(--gem)}.pill.cla{border-color:var(--cla);color:var(--cla)}.pill.gpt{border-color:var(--gpt);color:var(--gpt)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.fbtn{font:inherit;font-size:13.5px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:600}
+.fbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:10;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:700}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel.hide{display:none}
+.speaker{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:18px 20px;margin:16px 0}
+.speaker.gem{border-left-color:var(--gem)}.speaker.cla{border-left-color:var(--cla)}.speaker.gpt{border-left-color:var(--gpt)}
+.speaker-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.speaker-name{font-weight:800;font-size:16.5px}
+.speaker.gem .speaker-name{color:var(--gem)}.speaker.cla .speaker-name{color:var(--cla)}.speaker.gpt .speaker-name{color:var(--gpt)}
+.speaker-time{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.share-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0}
+.share-btn{display:inline-block;padding:7px 15px;border-radius:999px;font-size:13.5px;font-weight:700;text-decoration:none;background:var(--ink);color:var(--bg)}
+@media(max-width:600px){.barrow{grid-template-columns:1fr 64px}.barrow .lbl{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="crumb"><a href="/">Trio Debate ハーネス</a> › <a href="/library/">公開ディベート図書館</a> › AIハーネス・設計</p>
+    <h1>自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？</h1>
+    <p class="lead">定額サブスク枠を活かす外側オーケストレーションの限界と、ハイブリッド構成の勝ち筋を 3 社が徹底討論。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"><span class="pill gem">R1 Gemini 40.2s</span><span class="pill cla">R1 Claude 50.4s</span><span class="pill gpt">R1 GPT 82.3s</span> <span class="pill gem">R2 Gemini 43.8s</span><span class="pill cla">R2 Claude 39.3s</span><span class="pill gpt">R2 GPT 80.2s</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <details class="brief" style="margin:20px 0">
+    <summary>3 社に同一条件で渡した論点ブリーフ（入力テキスト）を見る</summary>
+    <div class="brief-body"><h2>論点ブリーフ：自前ハーネス（API直叩き）vs 公式CLIラッパー（外側オーケストレーション）</h2>
+<h3>背景（2026年時点）</h3>
+<ul><li>主要AIベンダーが強力な公式コーディングCLI（Antigravity CLI <code>agy</code>、Claude Code <code>claude</code>、Codex CLI <code>codex</code>）を提供しており、個人・チーム向け定額サブスク枠のコストパフォーマンスが従量課金APIを大きく上回っている。</li><li>一方で、プロンプトキャッシュ設計・決定論的検証ループ・ツール絞り込み・評価（Eval）再現性を完全に握りたいエンジニアの間では「自前ハーネス（API直接呼び出し）」派と「公式CLIのヘッドレス口（<code>-p</code> / <code>exec</code>）を束ねる薄い外側ラッパー」派で議論が割れている。</li></ul>
+<h3>議論してほしい具体的な問い</h3>
+<ol><li>個人開発・研究・小規模チームにおいて、従量課金APIを払ってでも「内側ツールループごと自前実装」する損益分岐点はどこか？</li><li>公式CLIラッパー（外側オーケストレーション）の隠れた限界・壊れやすさ（CLI仕様変更、内部プロンプト非公開、プロンプトキャッシュ制御不能、レート制限、規約境界）はどこにあるか？</li><li>ローカルLLM（RTX 5070等）＋公式CLI＋従量APIのハイブリッド構成で、2026〜2027年に最も勝ち筋がある実用アーキテクチャは何か？</li></ol></div>
+  </details>
+
+  <nav class="tabs" role="tablist" aria-label="ラウンド切替">
+    <button class="tab on" type="button" data-tab="r3">🏆 Round 3：最終合意＆結論</button>
+    <button class="tab" type="button" data-tab="r2">⚔️ Round 2：相互反論（3社）</button>
+    <button class="tab" type="button" data-tab="r1">🔍 Round 1：ブラインド独立意見</button>
+    <button class="tab" type="button" data-tab="all">📜 全文を通しで読む</button>
+  </nav>
+
+  <section class="panel" id="panel-r3" data-round="r3" style="margin-top:12px">
+    <h2><span class="no">Round 3</span>最終合意＆対立点の整理</h2>
+    <div class="card"><p><b>最終結論（モデレーター総括）</b> 原則は <b>「単一の公式CLI＋薄い外側オーケストレーション（安全装置・検証・計測）」</b> を標準とし、<b>純自前ハーネスは最終手段</b> とする。公式CLIで不足が出た場合も、いきなり内側ループを自作せず <b>公式拡張（hooks / MCP）→ 公式 Agent SDK / 既存 OSS → 純自作</b> の階段を踏み、すべての移行判断は「月額の安さ」ではなく実測に基づく <b>「合格タスク単価（TCO込み）」</b> と <b>「必須要件の充足」</b> で下す。</p>
+<hr>
+<h4>1. 3 者が合意した核心（採用すべきアクション）</h4>
+<div class="tblwrap"><table><thead><tr><th>優先度</th><th>項目</th><th>手間・コスト</th><th>インパクト</th><th>合意度</th></tr></thead><tbody><tr><td><b>1</b></td><td><b>制約表・必須要件と規約境界の確定</b><br>無人実行・並列実行の規約、利用上限、バージョン固定可否、権限・監査要件を一覧化し、CLI で満たせない必須要件を特定する。満たせない領域は安くても候補から外す。</td><td>低（0.5〜1人日）</td><td><b>極大</b>（規約違反・即時停止リスクと不要な自作を初期排除）</td><td>★★★（3者一致）</td></tr><tr><td><b>2</b></td><td><b>単一公式CLI＋無人運用の安全装置を先に作る</b><br>ヘッドレス実行と無人運用を分け、課題ごとの独立作業領域（Git worktree 等）、CLI 版固定、時間・予算上限、外部副作用（push / デプロイ / 送信）の外側切り離しを実装する。</td><td>低〜中（1〜2人日）</td><td><b>極大</b>（途中停止・認証切れ・二重編集など実運用の致命傷を防止）</td><td>★★★（3者一致）</td></tr><tr><td><b>3</b></td><td><b>公式拡張（hooks / MCP）と外側決定論検証の活用</b><br>内側ループを書かず、まず公式CLIの拡張口と外側のテスト・検証ループでツール制御と品質担保を行う。課金軸（定額 vs 従量）と制御軸（自作 vs 公式）を切り分ける。</td><td>低（0.5〜1人日）</td><td><b>大</b>（モデルと公式ハーネスの相性を活かしつつ制御性を確保）</td><td>★★★（3者一致※R2合流）</td></tr><tr><td><b>4</b></td><td><b>実運用ログ計測と「合格タスク単価（TCO込み）」の算出</b><br>机上試算を先にやらず、1〜2週間の実運用でトークン・キャッシュ・終了コード・合格率・待機時間・人手修正時間・保守工数を記録し、実測で見直し条件を判定する。</td><td>低（半日実装＋1〜2週観測）</td><td><b>大</b>（感覚論を排し、損益分岐点を定量判断できる）</td><td>★★★（3者一致※R2合流）</td></tr><tr><td><b>5</b></td><td><b>初手の「20〜30課題×3回 API比較Eval」は見送り、条件付き実施へ</b><br>必須要件の穴が見つかるか、見直しトリガー（上限停止・規約変更・コスト超過）に当たった場合のみ実施する。比較対象も素の自作ではなく <b>公式 Agent SDK / 既存 OSS</b> を優先する。</td><td>中（2〜4人日＋推論費／発動時のみ）</td><td><b>中〜大</b>（不要な試作コストを削減し、課金差と制御差を分離検証）</td><td>★★★（3者一致※R2収束）</td></tr><tr><td><b>6</b></td><td><b>ローカルLLM（12GB級GPU）は初手構成から外し後回し</b><br>内側ループには使わず、将来導入する場合も要約・仕分け・ログ解析・機密前処理などの軽作業に限定し、品質と総費用を実測した上で追加する。</td><td>ゼロ（保留）</td><td><b>中</b>（初期の複雑化・ルーティング保守赤字を回避）</td><td>★★★（3者一致）</td></tr></tbody></table></div>
+<hr>
+<h4>2. 意見が割れた論点とトレードオフ</h4>
+<div class="tblwrap"><table><thead><tr><th>論点</th><th>各者の主張と対立点</th><th>トレードオフと人間の判断基準</th></tr></thead><tbody><tr><td><b>① 自前ハーネスを正当化する範囲</b></td><td>・<b>Claude</b>：ハーネス自体が測定対象になる厳密な研究・Eval のみに限定。<br>・<b>GPT</b>：研究限定は狭すぎる。実運用の「操作単位の権限制御・監査」等の必須要件未達も対象。逆に公式エージェント自体を測る研究では内側置換は不適切。<br>・<b>Gemini</b>：高再現性 Eval に加え、規約回避やキャッシュ・ツール制御が定量黒字化する反復バッチも例外投資の対象。</td><td><b>判断基準</b>：「開発か研究か」という用途名で切らず、<b>(a) CLI・SDK・OSSで満たせない必須要件（規約・権限・監査・ハーネス実験）があるか</b>、<b>(b) 待機・修正・保守込みの TCO で黒字か</b>、の2条件で判定する。</td></tr><tr><td><b>② 初期構成の広さと共通IF設計</b></td><td>・<b>Gemini</b>：中長期の勝ち筋は「2層ハイブリッド（CLI＋API）」だが初手は単一CLI。Claude案の「3層同居の共通IF」は12GBローカルの役割と矛盾し、CLI固有機能も殺すため反対。<br>・<b>Claude</b>：薄い差し替え口を推しつつ、R2では単一CLIの土台＋規約NGのみAPI移行へ現実化。<br>・<b>GPT</b>：2層化自体が時期尚早。API追加は認証・観測・復旧の保守対象を増やすため単一経路で検証すべき。</td><td><b>判断基準</b>：<b>初手は単一CLIに徹し、ローカルLLMを含めた過剰な統一IFは作らない。</b> 将来 API（Agent SDK等）を足す際も、CLIと同格の実行器（課題→差分）レベルにとどめ、必要性が実測されてから2層化する。</td></tr><tr><td><b>③ 障害復旧の深度（破棄リトライ vs 途中再開）</b></td><td>・<b>Gemini / Claude</b>：worktree 隔離＋外部操作の外側実行＋「失敗したら作業領域ごと捨ててやり直す（破棄リトライ）」で十分。状態再開やエンジン切替の先行実装は過剰設計。<br>・<b>GPT</b>：途中停止後の部分編集検出・再開判定、および別エンジン切替時の重複防止まで先行検証すべき。</td><td><b>判断基準</b>：<b>1タスクの所要時間・実行コスト</b>で決める。数分〜十数分の開発タスクなら「隔離＋破棄リトライ」が最も低コストで堅牢。長時間バッチや高コスト処理で再実行ロスが無視できない場合のみ、状態再開機構に投資する。</td></tr><tr><td><b>④ CLIログの「API料金換算」の解釈</b></td><td>・<b>Claude / Gemini</b>：CLIのJSONログからAPI換算額を算出し、「定額の3倍超」など見直しトリガーに活用する。<br>・<b>GPT</b>：CLIとAPIではプロンプト・ツール呼び出し・キャッシュ・成功率が変わるため、換算額は移行後実費にならない。規模の参考値にとどめるべき。</td><td><b>判断基準</b>：API換算額は <b>「定額サブスクから得ている補助規模（＝移行時の上振れリスク目安）」</b> として観測し、そのまま移行見積もりに使わない。実際の移行判断は、移行候補（Agent SDK等）での小規模実測の合格タスク単価で行う。</td></tr><tr><td><b>⑤ 仕様変更・内部プロンプト変更のリスク重み</b></td><td>・<b>Gemini（R1）</b>：仕様変更やキャッシュ制御不能は運用で吸収でき、規約・レート制限の方が致命的（SPOF）。<br>・<b>Claude（R2）</b>：評価・計測用途では内部プロンプトの無断変更が比較不能を招くため致命的。版固定と互換性監視テストが必須。</td><td><b>判断基準</b>：<b>CLI版固定＋出力形式のスモークテスト</b>は手間が小さく開発用途でも有益なため標準装備にする。ただしCLIを固定してもクラウド側のモデル版が更新されるため、厳密再現が必須の計測は「モデル版固定可能な従量API」へ逃がす。</td></tr></tbody></table></div>
+<hr>
+<h4>3. 推奨実行タイムライン</h4>
+<h5>Phase 1：必須要件の確定と「壊れない単一CLI土台」の構築（Day 1〜3 / 目安 2〜3人日）</h5>
+<ol><li><b>制約表・規約ラインの作成（0.5〜1日）</b></li></ol>
+<ul><li>対象CLI（1つに絞る）の無人実行・並列実行規約、利用上限、バージョン固定可否、構造化出力、権限・監査要件を整理。</li><li><b>この時点で「規約NG」または「必須要件を満たせない処理」があれば、定額CLIの対象から即座に除外</b>し、Phase 3（従量API / SDK候補）へ切り分ける。</li></ul>
+<ol><li><b>無人運用の安全装置と観測ロギング実装（1〜2日）</b></li></ol>
+<ul><li>CLIバージョンを固定し、出力スキーマ破壊を検知する最小テストを配置。</li><li>課題単位の Git worktree 隔離、時間・予算上限、外部副作用（push / PR作成 / デプロイ / 外部通知）の外側1回実行、失敗時の破棄リトライを実装。</li><li>hooks / MCP でツール制御と決定論的テスト検証ループを外側に組み、JSONログ（時間・トークン・キャッシュ・終了コード）を自動保存。</li></ul>
+<h5>Phase 2：実運用による定量観測（Week 1〜2 / 実務並行）</h5>
+<ul><li>実際の開発・運用タスクを1〜2週間回し、以下を収集する。</li><li><b>定量指標</b>：合格率、再試行回数、上限・制限による待機時間、人手修正時間、ラッパー保守時間、トークン消費量（API換算は参考値）。</li><li><b>定性・障害指標</b>：認証切れ、途中停止、キャッシュ非効率やツール非絞り込みによる実害頻度。</li><li>観測終了時に <b>「合格タスク単価（サブスク費＋待機・修正・保守工数 ÷ 合格タスク数）」</b> を確定する。</li></ul>
+<h5>Decision Gate（Week 2末）：移行判断の数値ゲート</h5>
+<p>以下の <b>いずれにも該当しない場合、公式CLIラッパー路線で確定</b>（自前ハーネス検討をクローズ）。該当する領域のみ Phase 3 へ進む。</p>
+<ul><li><b>要件トリガー</b>：規約上あいまい／禁止の無人・並列バッチ、操作単位の権限制御・監査、またはハーネス自体の挙動を固定して測る厳密Evalが必要。</li><li><b>継続性トリガー</b>：利用上限・レート制限で作業が週2回以上停止する、またはCLIの互換性破壊が四半期に2回以上発生する。</li><li><b>経済性トリガー</b>：再試行・待機・人手修正・保守の損失額が、従量API追加費＋導入・保守コストを上回る見込みが立った。</li></ul>
+<h5>Phase 3：中間層（Agent SDK / 既存OSS）での探索的比較と段階移行（例外時のみ / 2〜4人日＋実費）</h5>
+<ol><li><b>いきなり純自作せず、まず「公式 Agent SDK」または「既存 OSS ハーネス＋従量API」を候補に立てる。</b></li><li>該当領域から代表20課題を選び、同一初期状態・独立合否判定・モデル版固定で各3回実行し、CLI構成と <b>合格タスク単価・成功率・ばらつき</b> を探索的に比較する（小差で断定せず、モデルや機能差も併記）。</li><li><b>純自前ハーネスへの投資</b>は、「公式CLI・hooks/MCP・Agent SDK・既存OSS のいずれでも必須要件を満たせない」か「TCO込みで黒字化が数値証明できた」限定領域のみに絞る。</li></ol>
+<h5>Phase 4：ローカルLLMのスポット検証（さらに後段・独立判断）</h5>
+<ul><li>Phase 1〜2が安定稼働した後、機密データ処理・大量ログ要約・事前分類など <b>内側ループを伴わない明確なボトルネック</b> が出た時点で、単一用途ごとに品質と総費用を実測し、合格したものだけ後付けする。</li></ul></div>
+  </section>
+
+  <section class="panel hide" id="panel-r2" data-round="r2" style="margin-top:12px">
+    <h2><span class="no">Round 2</span>相互反論・クロスレビュー（他2者の意見を読んで反論・撤回）</h2>
+    <article class="speaker gem"><div class="speaker-head"><span class="speaker-name">Gemini (agy)</span><span class="speaker-time">応答 43.8 秒</span></div><h4>1. 他 2 者の指摘のうち「最重要で即採用すべき」もの</h4>
+<ul><li><b>Claude の「モデルと公式ハーネスの相性」と「中間選択肢の欠落」</b>：モデルが自社CLIのツール形式に最適化されているなら、自前化は成功率を下げる恐れがある。hooks・MCP・Agent SDK・OSSで済む領域を完全自作と混同すべきでない。</li><li><b>GPT の「ヘッドレス実行≠無人運用」と「合格タスク単価」</b>：認証切れや途中終了による部分編集の重複はラッパーの致命傷であり、月額差ではなく再試行・人手修正費込みの単価で損益を測るべきだ。</li></ul>
+<h4>2. 他 2 者の指摘への反論・優先度の引き下げ・見落とし</h4>
+<ul><li><b>初手の「20〜30課題×3回比較Eval」は過剰（両者）</b>：2〜4人日かけ自前API試作まで比較するのは、Eval自体が成果物の研究以外では本末転倒。規約と実測コスト確認後に回し、公式CLIで詰まった時だけ実施すべきだ。</li><li><b>共通IFへの3層同居は矛盾（Claude）</b>：12GB級ローカルは前後処理向きと認めながら「課題→差分」の差し替え口に並べるのは破綻している。早期の共通化はCLI固有のセッション継続や拡張性も殺す。</li><li><b>復旧・再開機構の先行構築は過剰設計（GPT）</b>：無人バッチ前提が強すぎる。開発用途なら Git worktree 隔離＋失敗時破棄リトライで部分編集事故はほぼ防げる。状態再開やエンジン切替は今は不要。</li><li><b>中間層の活用漏れ（両者の見落とし）</b>：Claudeはhooks・MCP・SDK・OSSを挙げつつアクションで活かし切れず、GPTは完全に落としている。完全自作の前に公式拡張とOSSを検証すべきだ。</li></ul>
+<h4>3. 最終的な推奨アクションプラン</h4>
+<ol><li><b>制約整理と実測ロギング（0.5日＋1週）</b>：単一公式CLIに絞り、無人実行規約・上限・版固定可否を一覧化。出力ログからトークン・キャッシュ・失敗要因を集計し、合格タスク単価とAPI換算額を確定する。</li><li><b>公式拡張＋worktree隔離で実戦投入（1日）</b>：内側ループは書かず、hooks/MCPでツール制御と決定論検証を実装。Git worktree隔離・時間上限・失敗時破棄リトライの薄い外側構成で実害を測る。</li><li><b>実測トリガーでの段階移行（例外時のみ）</b>：「研究Evalの厳密再現が必須」「規約・上限で停止」「修正・待機損がAPI追加費を超過」を数値確認した領域に限り、まずAgent SDK/OSSを試し、純自作は最終手段とする。</li></ol></article>
+<article class="speaker cla"><div class="speaker-head"><span class="speaker-name">Claude (claude)</span><span class="speaker-time">応答 39.3 秒</span></div><h3>1. 他 2 者の指摘のうち「最重要で即採用すべき」もの</h3>
+<ul><li><b>GPT の「ヘッドレス実行と無人運用は別」</b>：どの構成を選んでも、最初に壊れるのは途中停止・認証切れ・再送による二重編集です。私が Round 1 で出した「差し替え口」には、この復旧の仕組みが抜けていました。</li><li><b>GPT の「比べる単位は合格タスク単価」</b>：私はトークン換算だけで比べようとしていました。再試行と人手の修正を入れないと、定額の得が実際より大きく見えます。</li></ul>
+<h3>2. 他 2 者の指摘への反論・優先度の引き下げ・見落とし</h3>
+<ul><li><b>Gemini の損益試算（2〜4時間）は後回し</b>：使用量の記録がない段階で計算しても机上の数字です。記録を取った後に回します。</li><li><b>Gemini の「仕様変更やキャッシュ制御の不能は運用で吸収できる」は、研究用途では成り立たない</b>：CLI の内部プロンプトが知らないうちに変わると、Eval の差が自分の変更によるものか見分けられなくなります。CLI の版の固定が必須です。</li><li><b>Gemini の「開発と研究で分ける」は分け方が粗い</b>：研究でも、コードを書く部分は開発と同じで CLI で足ります。内側ループを自前で持つのは、ハーネスそのものが測る対象になる場面だけです。</li><li><b>「20課題×3回、CLI 対 最小の自前ループ」は今は不要</b>（GPT と私の Round 1 の案）：素の自前ループは CLI に負けるのが目に見えていて、得られることが少ないです。やるのは、制約表で必須要件の穴が見つかったときだけにします。比べる相手もベンダーの Agent SDK（同じ型のハーネスで従量課金）にして、課金の効果と制御の効果を分けて測ります。</li><li><b>ローカル LLM の GPU 評価（GPT）には今は時間を使わない</b>：3 者とも後回しで一致しています。</li></ul>
+<h3>3. 最終的な推奨アクションプラン</h3>
+<ol><li><b>無人運用の土台を作る（1〜2日）</b></li></ol>
+<ul><li>課題ごとに worktree を切る。</li><li>CLI の版を固定し、JSON 出力から時間・トークン・キャッシュ・終了コードを記録する。</li><li>時間の上限を付ける。</li><li>push・デプロイ・送信はエージェントにさせず、外側で 1 回だけ行う。</li><li>失敗したら作業領域ごと捨てて作り直す。こうすれば再送しても編集や外部操作が二重になりません。</li></ul>
+<ol><li><b>制約表と規約の線引き（半日〜1日）</b></li></ol>
+<ul><li>必須要件のうち、CLI で満たせないものを洗い出す。ひとつもなければ、自前ハーネスの検討はここで終える。</li><li>定額での無人実行・並列実行が規約上あいまいな処理は、従量 API に移す。</li></ul>
+<ol><li><b>2週間の記録から合格タスク単価を出し、見直しの条件を数字で決める</b></li></ol>
+<ul><li>条件の例：API 換算額が定額の 3 倍を超え続ける、利用上限で週 2 回以上止まる、互換性を壊す更新が四半期に 2 回ある。</li><li>条件に当たったときにだけ、Agent SDK との比較 Eval に進む。</li></ul></article>
+<article class="speaker gpt"><div class="speaker-head"><span class="speaker-name">GPT (codex)</span><span class="speaker-time">応答 80.2 秒</span></div><p><b>1. 他2者の指摘のうち「最重要で即採用すべき」もの</b></p>
+<p>Geminiの「保守工数込みのTCO」とClaudeの「課金方式と制御範囲の分離」。比較単位は再試行・人手修正を含む合格タスク単価にすべきだ。また、API利用は内側ループの自作と同義ではなく、公式SDKや既存OSSも比較対象に入る。</p>
+<p><b>2. 他2者の指摘への反論・優先度の引き下げ・見落とし</b></p>
+<p>Geminiの「まず2層を確立」は早い。API側を追加すれば認証・観測・復旧の保守対象も増える。CLIで満たせない要件が未確認なら、単一経路から始めるべきだ。私のRound 1のAPI試作も、要件確認後へ優先度を下げる。</p>
+<p>Claudeの「自前化は研究・Evalだけ」は狭すぎる。実運用でも操作単位の権限制御や監査が必須で、既存機能では満たせなければ候補になる。逆に研究でも、公式エージェント全体を評価したいなら、内側の置換は評価対象を変えてしまう。研究という用途名だけでは自前化を正当化できない。</p>
+<p>さらに、CLIのトークン数をAPI料金に換算しても移行後の費用にはならない。プロンプト・ツール呼び出し・キャッシュ・成功率が変わるため、換算額は使用規模の参考値にとどめる。</p>
+<p><b>3. 最終的な推奨アクションプラン</b></p>
+<ol><li><b>必須要件を先に確定する。</b> 利用条件、権限、監査、処理期限を整理し、CLIの既存機能・公式SDK・既存OSSで満たせるか確認する。必須要件を満たさない方式は、安くても候補から外す。</li></ol>
+<ol><li><b>単一CLI＋外側制御を1〜2週測る。</b> 課題ごとの作業領域、実行記録、独立した合格判定、時間・予算上限を用意する。合格率、待機、人手修正、実費を記録し、途中停止後の部分編集を検出して再開できるかも試す。</li></ol>
+<ol><li><b>不足した範囲だけAPI構成と比較する。</b> 同じ初期状態の代表20課題を各3回試す。ただしこれは探索的比較であり、小差の優劣は断定しない。自前化は、同じ品質・処理量での便益が追加料金・開発費償却・保守増を上回る場合、または必須要件を満たすために必要な場合に限定する。ローカルLLMも、具体的な処理で品質と総費用を実測してから追加する。</li></ol></article>
+  </section>
+
+  <section class="panel hide" id="panel-r1" data-round="r1" style="margin-top:12px">
+    <h2><span class="no">Round 1</span>ブラインド独立レビュー（互いの意見を見ずに回答）</h2>
+    <article class="speaker gem"><div class="speaker-head"><span class="speaker-name">Gemini (agy)</span><span class="speaker-time">応答 40.2 秒</span></div><h4>1. 評価できる強み</h4>
+<ul><li><b>経済合理性起点の論点設計</b>：定額サブスク枠と従量APIの単価差を前提に据え、技術的嗜好ではなく損益分岐点（ROI）で判断しようとしている。</li><li><b>責務分離の妥当性</b>：公式CLIの全採用か全排除かの二元論を避け、ヘッドレス口（<code>-p</code> / <code>exec</code>）を束ねる「外側オーケストレーション」を比較軸に置いた点が実践的。</li><li><b>ハイブリッド前提の視野</b>：単一構成に固執せず、ローカルLLM・公式CLI・従量APIの役割分担を視野に入れている。</li></ul>
+<h4>2. 致命的な弱点・前提の穴・見落とし</h4>
+<ul><li><b>開発・保守のTCO（総所有コスト）の欠落</b>：トークン単価差に焦点が寄る一方、自前ハーネスの構築・モデル更新追従・不具合修正にかかる工数（機会損失）が評価式に入っていない。根拠として、個人〜小規模体制では保守に月数日奪われるだけでAPI費の最適化効果を容易に相殺する。</li><li><b>異質なユースケースの混同</b>：「個人開発・研究・小規模チーム」をひと括りにしているが、Eval再現性そのものが成果物になる「研究」と、実装速度が最優先の「開発」では損益分岐点が真逆であり、同一基準で解は出せない。</li><li><b>ラッパーのリスク重み付け不足</b>：CLI仕様変更やキャッシュ制御不能は運用で吸収可能だが、定額枠の自動実行に伴う規約境界やレート制限は即時停止リスク（SPOF）となる。技術的制約と規約・継続性リスクを分離評価すべき。</li><li><b>ローカルLLM投入のROI根拠が薄い</b>：RTX 5070級のローカルLLMを混ぜるとルーティング設計と品質差吸収の負荷が増える。定額CLI枠より明確に優位な用途（機密データ処理や大量軽量分類など）の定義なしでは複雑化による赤字を招く。</li></ul>
+<h4>3. 費用対効果が最も高い改善・検証アクション</h4>
+<ul><li><b>用途別の損益分岐点試算（工数：2〜4時間）</b>：「開発」と「研究・Eval」を分離し、<code>サブスク費＋ラッパー保守工数</code> と <code>従量API費＋自前実装・保守工数</code> を時間単価込みで比較。自前化が黒字化する条件を数値で確定する。</li><li><b>公式CLIの規約・耐障害性スパイク（工数：0.5〜1日）</b>：<code>agy</code> / <code>claude</code> / <code>codex</code> のヘッドレス利用時の規約境界、レート制限到達条件、出力形式の安定性を実測し、業務自動化の許容範囲を線引きする。</li><li><b>外側決定論ループの最小検証（工数：1〜2日）</b>：内側ループは実装せず、公式CLIのヘッドレス口をテスト・検証ループで包んだ薄いラッパーを実投入し、キャッシュ制御不能やツール非絞り込みによる実害頻度を定量計測する。</li></ul>
+<h4>4. 全体方針・優先順位への提言</h4>
+<ul><li><b>原則「公式CLIの薄い外側ラッパー」を標準とし、自前ハーネスは厳格な例外投資に限定する</b>：決定論的検証ループを外側に置くだけで開発用途の大部分はカバーできる。従量API＋自前ハーネスへの投資は、「再現性必須のEval」「厳格なツール制御やキャッシュ設計が成果に直結する反復処理」と定量証明できた領域のみに絞るべき。</li><li><b>2026〜2027年の勝ち筋は「2層ハイブリッド」からの段階導入に置く</b>：初手から3層構成にすると運用負荷がROIを圧迫する。まずは①日常実装・探索＝公式CLI定額枠＋外側検証、②高再現性Eval・規約リスク回避が必要な自動バッチ＝従量API最小ハーネスの2層を確立し、ローカルLLMは機密要件や大量軽量前処理などROIが明確化したボトルネックに後付けするのが最も堅実。</li></ul></article>
+<article class="speaker cla"><div class="speaker-head"><span class="speaker-name">Claude (claude)</span><span class="speaker-time">応答 50.4 秒</span></div><h3>1. 評価できる強み</h3>
+<ul><li>「内側のツールループ」と「外側のオーケストレーション」を分けて考えている。この分け方が正しいので、「どのCLIが賢いか」という比べ合いに議論が流れない。</li><li>CLIラッパーの弱点として、仕様変更・内部プロンプト・キャッシュ・レート制限・規約が具体的に挙がっている。どれもそのまま確かめる項目にできる。</li><li>問3で二者択一をやめ、組み合わせを前提にしている。</li></ul>
+<h3>2. 致命的な弱点・前提の穴・見落とし</h3>
+<ul><li><b>2つの軸が混ざっている</b>：「課金（定額か従量か）」と「制御（内側ループを自分で持つか）」は別の軸。定額の安さは公式クライアントを使うときにしか得られない。定額の認証を自前ハーネスで使うと規約に触れるおそれがある。つまり実際の選択は「お金を払って制御を取るか、安さを取るか」の交換だが、資料はそう書いていない。また、中間の選択肢が抜けている（ベンダーのAgent SDK、CLIのhooksやMCPで道具を差し込む方法、OSSのハーネスとAPIの組み合わせ）。</li><li><b>「定額が大きく上回る」に数字がない</b>：損益分岐を問うのに、必要な数字がひとつもない（1日のトークン量、キャッシュ読み込みの割合、並列数、Evalを回す回数）。さらに、定額はベンダーが補助している価格で、週の上限の追加や規約の変更で一方的に変わりうる。その変動の危険も考えに入っていない。</li><li><b>モデルとハーネスの相性を見落としている</b>：モデルは自社CLIのツール形式やプロンプトに合わせて調整されている可能性がある。その場合、同じモデルでも自前ハーネスでは成功率が下がりうる。「制御できれば結果も良くなる」は確かめていない前提。</li><li><b>Evalが再現しない原因を取り違えるおそれ</b>：再現性を壊す主な原因は、ハーネスよりもモデル版の自動更新と出力の揺らぎ。自前ハーネスでも、モデル版の固定と複数回の試行がなければ結果は再現しない。</li></ul>
+<h3>3. 費用対効果が最も高い改善・検証アクション</h3>
+<ul><li><b>実際の使用量を測る（半日＋1〜2週の記録）</b>：CLIのヘッドレス出力（JSON）から、トークン数とキャッシュ読み込みを記録する。それをAPI料金に換算して定額と比べる。この数字が出るまで、損益分岐の話は推測にとどまる。</li><li><b>同じ課題で比べるEval（2〜3日）</b>：自分のリポジトリから、テストで合否が決まる課題を20〜30問作る。CLIの <code>-p</code> と最小の自前ループ（API）で、それぞれ3回ずつ解かせる。成功率・時間・費用・ばらつきを並べれば、相性の仮説もここで確かめられる。</li><li><b>壊れやすさを見張る（半日）</b>：CLIのバージョンを固定し、出力形式が変わったら気づけるテストを用意する。あわせて、規約で許される使い方（自動化・並列実行・他のツールからの認証）を一覧にしておく。</li></ul>
+<h3>4. 全体方針・優先順位への提言</h3>
+<ul><li><b>基本はCLIラッパーにし、差し替え口を1枚はさむ</b>：「課題を渡すと、差分とテスト結果が返る」という薄いインタフェースを自分で作り、その下にCLI・API・ローカルLLMを並べる。内側ループを自前で持つのは、再現性そのものが成果になる場面（研究での計測、Eval）だけにする。そこでは従量APIを使い、モデル版を固定する。</li><li><b>作る前に測り、見直す条件を先に決める</b>：たとえば「API換算額が定額のN倍を超え続けたら」「CLIの互換性を壊す変更が四半期に2回あったら」「定額の上限で作業が止まったら」を見直しの条件にする。ローカルLLMは12GB級のVRAMでは内側ループを任せるには力不足なので、要約・仕分け・埋め込み・ログ解析などの前後処理に限り、後回しでよい。</li></ul></article>
+<article class="speaker gpt"><div class="speaker-head"><span class="speaker-name">GPT (codex)</span><span class="speaker-time">応答 82.3 秒</span></div><ol><li><b>評価できる強み</b></li></ol>
+<ul><li>内側のツール実行と外側のオーケストレーションを分けた整理は妥当。必要な部分だけ自前化する選択肢を持てる。</li><li>料金だけでなく、キャッシュ制御・検証・評価再現性を判断軸に置いている。</li></ul>
+<ol><li><b>致命的な弱点・前提の穴・見落とし</b></li></ol>
+<ul><li><b>「サブスクが大幅に有利」の根拠が不足。</b> 利用上限、無人実行の契約条件、待ち時間、成功率が示されていない。比較対象は月額ではなく、再試行・人手修正・保守を含む合格タスク単価。</li><li><b>ヘッドレス実行と無人運用は別。</b> 認証失効、承認待ち、出力形式変更、途中終了後の部分編集への対処がない。失敗時の単純な再送は、編集や外部操作の重複を招く。</li><li><b>再現性の対象が未定義。</b> 検証器の決定性と生成結果の一致は別物で、自前APIでも後者は保証されない。モデル・CLIの版、初期コード、依存関係、ツール実行履歴が未記録では原因比較も難しい。</li><li><b>自作費用とローカル性能の評価が抜けている。</b> 権限管理、隔離、承認、コンテキスト管理、復旧も実装対象になる。GPU型番だけでは、モデルの収容可否・品質・速度・並列数を判断できない。</li></ul>
+<ol><li><b>費用対効果が最も高い改善・検証アクション</b></li></ol>
+<ul><li><b>制約表を作る〔0.5〜1人日〕。</b> 無人利用可否、利用上限、構造化出力の有無、終了コード、バージョン固定可否を確認。必須要件と希望要件を分け、自前化が必要な理由を特定する。</li><li><b>小規模比較を行う〔2〜4人日＋推論費〕。</b> 代表20課題をCLIと最小API試作で各3回実行。同じ初期状態・独立した合格判定で、合格率、待ち時間、人手、実費を測る。モデルや機能の差も記録し、方式だけの効果と混同しない。</li><li><b>復旧を先に試す〔1〜2人日〕。</b> 途中停止・認証切れ・制限応答を模擬し、課題単位の作業領域、実行記録、時間上限、再開判定を検証する。別エンジンへの切替時にも、部分編集や外部操作を重複させない。</li></ul>
+<ol><li><b>全体方針・優先順位への提言</b></li></ol>
+<ul><li>まず単一公式CLI＋外側の検証・記録・予算制御を成立させる。APIは制御要件を満たせない処理に限定し、ローカルは実測で合格した軽作業から導入する。三者併用を最初の完成条件にしない。</li><li>全面自作は最後。同じ評価期間で、削減できる待機・修正費と測定可能な制御上の利益が、API追加料金・開発費の償却・保守費を上回ることを移行条件にする。資料だけでは損益分岐点の数値は出せない。</li></ul></article>
+  </section>
+
+  <div class="share-row">
+    <a class="share-btn" href="https://x.com/intent/tweet?text=Gemini%C3%97Claude%C3%97GPT%20%E3%81%AE3%E8%80%85%E8%87%AA%E5%8B%95%E3%83%87%E3%82%A3%E3%83%99%E3%83%BC%E3%83%88%E5%AE%9F%E9%8C%B2%EF%BC%9A%E8%87%AA%E5%89%8D%E3%83%8F%E3%83%BC%E3%83%8D%E3%82%B9%EF%BC%88API%E7%9B%B4%E5%8F%A9%E3%81%8D%EF%BC%89vs%20%E5%85%AC%E5%BC%8FCLI%E3%83%A9%E3%83%83%E3%83%91%E3%83%BC%EF%BC%9A2026%E5%B9%B4%E3%81%AE%E6%90%8D%E7%9B%8A%E5%88%86%E5%B2%90%E7%82%B9%E3%81%AF%E3%81%A9%E3%81%93%E3%81%8B%EF%BC%9F%0A%23TrioDebate%20%23LLM&url=https%3A//researchnote.org/trio-debate/library/harness-vs-wrapper/" target="_blank" rel="noopener">X でこのディベートをシェア ↗</a>
+    <a class="btn" style="color:var(--ink);border-color:var(--line)" href="/library/">← 図書館一覧へ戻る</a>
+    <a class="btn" style="color:var(--accent);border-color:var(--accent)" href="/">このハーネスの仕組み＆コードを見る →</a>
+  </div>
+
+  <section class="card">
+    <h3 style="margin-top:0">他の公開ディベートを読む</h3>
+    <ul style="margin:0"><li><a href="/library/triton-vs-cuda/">Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件</a>（GPU・CUDA 最適化）</li><li><a href="/library/ml-eval-rigor/">単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル</a>（ML 評価・再現性）</li></ul>
+  </section>
+</main>
+
+<script>
+const tabs = document.querySelectorAll('.tab');
+const panels = document.querySelectorAll('.panel');
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.remove('on'));
+  t.classList.add('on');
+  const k = t.dataset.tab;
+  panels.forEach(p => {
+    p.classList.toggle('hide', k !== 'all' && p.dataset.round !== k);
+  });
+  window.scrollTo({top: Math.min(window.scrollY, 260), behavior: 'smooth'});
+}));
+</script>
+<script async src="https://unei-dash.web.app/pv.js" data-site="researchnote"></script>
+</body>
+</html>

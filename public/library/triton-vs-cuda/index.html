@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件｜Trio Debate 図書館</title>
+<meta name="description" content="Blackwell (sm_120)・Shared Memory 101KB の壁・AI コーディング時代のカーネル最適化優先順位を 3 社が激論。 Gemini・Claude・GPT による3者ブラインド独立レビュー・相互反論・最終合意の全記録。">
+<link rel="canonical" href="https://researchnote.org/trio-debate/library/triton-vs-cuda/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Research Note">
+<meta property="og:title" content="Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件｜Trio Debate 図書館">
+<meta property="og:description" content="Blackwell (sm_120)・Shared Memory 101KB の壁・AI コーディング時代のカーネル最適化優先順位を 3 社が激論。 Gemini・Claude・GPT による3者ブラインド独立レビュー・相互反論・最終合意の全記録。">
+<meta property="og:url" content="https://researchnote.org/trio-debate/library/triton-vs-cuda/">
+<meta property="og:image" content="https://researchnote.org/trio-debate/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件", "description": "Blackwell (sm_120)・Shared Memory 101KB の壁・AI コーディング時代のカーネル最適化優先順位を 3 社が激論。 Gemini・Claude・GPT による3者ブラインド独立レビュー・相互反論・最終合意の全記録。", "url": "https://researchnote.org/trio-debate/library/triton-vs-cuda/", "inLanguage": "ja", "datePublished": "2026-12-21", "author": {"@type": "Person", "name": "Hikaru Miyashita", "alternateName": "宮下 晃", "url": "https://researchnote.org/about/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trio Debate ハーネス", "item": "https://researchnote.org/trio-debate/"}, {"@type": "ListItem", "position": 2, "name": "公開ディベート図書館", "item": "https://researchnote.org/trio-debate/library/"}, {"@type": "ListItem", "position": 3, "name": "Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件", "item": "https://researchnote.org/trio-debate/library/triton-vs-cuda/"}]}</script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f4f3ef; --paper:#ffffff; --ink:#1d1d1b; --sub:#5a5852; --line:#dcd9d0;
+  --code-bg:#191c22; --code-ink:#e8eaed; --code-dim:#8d94a0;
+  --accent:#2563eb; --accent-soft:#e6effd; --green:#0f766e; --warm:#d97706;
+  --gem:#2563eb; --cla:#d97706; --gpt:#0f766e;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#121316; --paper:#1b1d22; --ink:#ecebe7; --sub:#a3a6ad; --line:#2e313a;
+    --accent:#60a5fa; --accent-soft:#1c2940; --green:#2dd4bf; --warm:#fbbf24;
+    --gem:#60a5fa; --cla:#fbbf24; --gpt:#2dd4bf;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;line-height:1.85;font-size:16px}
+a{color:var(--accent)}
+code,pre{font-family:"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK JP",monospace}
+:not(pre)>code{background:var(--accent-soft);padding:1px 6px;border-radius:4px;font-size:.88em}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header.hero{background:var(--code-bg);color:#f3f4f6;padding:44px 0 38px;border-bottom:4px solid var(--accent)}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;color:#93c5fd;margin:0 0 10px;text-transform:uppercase}
+.hero h1{font-size:clamp(24px,4.6vw,36px);line-height:1.38;margin:0 0 14px}
+.hero .lead{font-size:16px;max-width:46em;margin:0 0 16px;color:#d1d5db}
+.hero-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{display:inline-block;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;border:1px solid #475569;color:#f3f4f6}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:22px}
+.stat{background:#111318;border:1px solid #2b303b;border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:19px;color:#fff}
+.stat span{font-size:12.5px;color:#9ca3af}
+main{padding:12px 0 64px}
+section{margin:44px 0}
+h2{font-size:22px;line-height:1.45;margin:0 0 14px;padding-top:10px;border-top:3px solid var(--ink)}
+h2 .no{color:var(--accent);margin-right:.4em}
+h3{font-size:18px;margin:22px 0 8px}
+h4{font-size:16px;margin:16px 0 6px}
+p{margin:0 0 .95em}
+ul,ol{margin:0 0 1em;padding-left:1.35em}
+li{margin:.35em 0}
+blockquote{margin:12px 0;padding:10px 16px;border-left:4px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.crumb{font-size:13.5px;color:#cbd5e1;margin:0 0 12px}
+.crumb a{color:#93c5fd;text-decoration:none}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:16px 0}
+.callout{background:var(--paper);border-left:5px solid var(--accent);padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--paper)}
+th,td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--sub);font-weight:700;background:var(--bg)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.codebox{position:relative;margin:14px 0}
+.codehead{display:flex;justify-content:space-between;align-items:center;background:#111318;color:#cbd5e1;padding:7px 14px;border-radius:10px 10px 0 0;font-size:12.5px;border:1px solid #2b303b;border-bottom:0}
+.copybtn{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:600}
+pre.code{background:var(--code-bg);color:var(--code-ink);margin:0;padding:15px 16px;border-radius:0 0 10px 10px;border:1px solid #2b303b;font-size:12.8px;line-height:1.62;overflow:auto;max-height:560px}
+pre.code.solo{border-radius:10px;margin:12px 0}
+.arch{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin:18px 0;overflow-x:auto}
+.arch svg{width:100%;min-width:620px;height:auto;display:block}
+.bars{margin:14px 0}
+.barrow{display:grid;grid-template-columns:150px 1fr 72px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bartrack{background:var(--bg);border:1px solid var(--line);border-radius:6px;height:22px;overflow:hidden}
+.barfill{height:100%;border-radius:5px}
+.barfill.gem{background:var(--gem)}.barfill.cla{background:var(--cla)}.barfill.gpt{background:var(--gpt)}
+dl.faq{margin:0}dl.faq dt{font-weight:700;margin-top:16px}dl.faq dd{margin:4px 0 0;color:var(--sub)}
+details.fullcode summary,details.brief summary{cursor:pointer;font-weight:700;padding:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+details.fullcode[open] summary,details.brief[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
+details.brief .brief-body{background:var(--paper);border:1px solid var(--line);border-radius:0 0 10px 10px;padding:16px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin:16px 0}
+.lib-card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;text-decoration:none;color:inherit;transition:.15s}
+.lib-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.07)}
+.lib-cat{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 9px;border-radius:999px;margin-bottom:8px;align-self:flex-start}
+.lib-card h3{margin:0 0 8px;font-size:17px;line-height:1.45;color:var(--ink)}
+.lib-card p{margin:0 0 12px;font-size:13.8px;color:var(--sub);flex:1}
+.lib-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:10px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--bg)}
+.pill.gem{border-color:var(--gem);color:var(--gem)}.pill.cla{border-color:var(--cla);color:var(--cla)}.pill.gpt{border-color:var(--gpt);color:var(--gpt)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.fbtn{font:inherit;font-size:13.5px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:600}
+.fbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:10;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:700}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel.hide{display:none}
+.speaker{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:18px 20px;margin:16px 0}
+.speaker.gem{border-left-color:var(--gem)}.speaker.cla{border-left-color:var(--cla)}.speaker.gpt{border-left-color:var(--gpt)}
+.speaker-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.speaker-name{font-weight:800;font-size:16.5px}
+.speaker.gem .speaker-name{color:var(--gem)}.speaker.cla .speaker-name{color:var(--cla)}.speaker.gpt .speaker-name{color:var(--gpt)}
+.speaker-time{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.share-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0}
+.share-btn{display:inline-block;padding:7px 15px;border-radius:999px;font-size:13.5px;font-weight:700;text-decoration:none;background:var(--ink);color:var(--bg)}
+@media(max-width:600px){.barrow{grid-template-columns:1fr 64px}.barrow .lbl{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="crumb"><a href="/">Trio Debate ハーネス</a> › <a href="/library/">公開ディベート図書館</a> › GPU・CUDA 最適化</p>
+    <h1>Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件</h1>
+    <p class="lead">Blackwell (sm_120)・Shared Memory 101KB の壁・AI コーディング時代のカーネル最適化優先順位を 3 社が激論。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"><span class="pill gem">R1 Gemini 48.4s</span><span class="pill cla">R1 Claude 70.3s</span><span class="pill gpt">R1 GPT 92.8s</span> <span class="pill gem">R2 Gemini 42.7s</span><span class="pill cla">R2 Claude 47.5s</span><span class="pill gpt">R2 GPT 96.3s</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <details class="brief" style="margin:20px 0">
+    <summary>3 社に同一条件で渡した論点ブリーフ（入力テキスト）を見る</summary>
+    <div class="brief-body"><h2>論点ブリーフ：2026年のGPUカーネル最適化 — Triton で十分か、CUDA C++ / CuTe / PTX に降りるべきか</h2>
+<h3>背景（2026年時点）</h3>
+<ul><li>Triton 3.x や torch.compile の成熟により、融合カーネル（Softmax、LayerNorm、RMSNorm、マスク後処理など）の多くは Python ベースの Triton で実用速度（メモリ帯域律速の80〜95%）に到達できるようになった。</li><li>一方で Blackwell（sm_120 / RTX 5070 等のコンシューマーGPU、共有メモリ上限 101,376 B）や MoE・FP8/NVFP4 量子化・超低遅延エッジ推論の現場では、Triton の自動スケジューリングによるレジスタスピル、Shared Memory 超過（OutOfResources）、ワープ特化・TMA 制御の限界が依然として問題になる。</li></ul>
+<h3>議論してほしい具体的な問い</h3>
+<ol><li>実務の GPU 最適化において「Triton で止めるべき領域」と「CUDA C++ / CUTLASS / CuTe / PTX に降りないと絶対に出ない領域」の明確な境界線は何か？</li><li>AI コーディングエージェント（Gemini / Claude / GPT）にカーネルを書かせる時代、Triton と CUDA C++ の生産性・正確性検証（bit一致・Nsight Compute・SASS確認）の優劣はどう変わったか？</li><li>限られた開発工数（1〜2週間）で推論パイプラインを高速化するとき、最初に踏むべき決定論的チェックリスト（CUDA Graph、起動数削減、メモリ帯域、量子化、自作カーネルの優先順位）はどうあるべきか？</li></ol></div>
+  </details>
+
+  <nav class="tabs" role="tablist" aria-label="ラウンド切替">
+    <button class="tab on" type="button" data-tab="r3">🏆 Round 3：最終合意＆結論</button>
+    <button class="tab" type="button" data-tab="r2">⚔️ Round 2：相互反論（3社）</button>
+    <button class="tab" type="button" data-tab="r1">🔍 Round 1：ブラインド独立意見</button>
+    <button class="tab" type="button" data-tab="all">📜 全文を通しで読む</button>
+  </nav>
+
+  <section class="panel" id="panel-r3" data-round="r3" style="margin-top:12px">
+    <h2><span class="no">Round 3</span>最終合意＆対立点の整理</h2>
+    <div class="card"><p>Round 1・Round 2 の全議論を統合した意思決定用サマリーです。</p>
+<hr>
+<h4>1. 3 者が合意した核心（採用すべきアクション）</h4>
+<p>「Triton か自作 CUDA か」の二択に入る前に、<b>計測・既製最適化・安全契約・多層テストゲート</b>を敷くことで、無駄な低水準化とサイレントな性能劣化・データ破損を防ぐ方針で 3 者が一致しました。</p>
+<div class="tblwrap"><table><thead><tr><th>優先度</th><th>項目（採用すべきアクション）</th><th>手間・コスト</th><th>インパクト</th><th>合意度</th></tr></thead><tbody><tr><td><b>1</b></td><td><b>E2E 計測先行と律速切り分け</b><br>Nsight Systems で代表形状・入力分布の E2E 遅延を計測し、「初回コンパイル vs 定常実行」「起動律速（小バッチ） vs 帯域律速 vs 計算律速」を切り分ける。「帯域 80〜95%」単独での評価を廃止する。</td><td>低（0.5〜1日）</td><td><b>極大</b><br>的外れな自作カーネル着手や遅延要件の取りこぼしを防止</td><td><b>完全合意（3/3）</b></td></tr><tr><td><b>2</b></td><td><b>自作前の安価な高速化（既製ライブラリ・融合・Graph）</b><br>自作の前に ①FlashInfer / CUTLASS / cuBLASLt 等の既製最適化カーネル、②<code>torch.compile</code> による融合・起動数削減、③静的区間の CUDA Graph 化を順に適用する。</td><td>低〜中（1〜3日）</td><td><b>極大</b><br>1〜2週間案件で最も工数対効果が高い</td><td><b>完全合意（3/3）</b><br>※既製ライブラリ優先は R2 で補完・収斂</td></tr><tr><td><b>3</b></td><td><b>CUDA Graph のメモリ寿命・動的形状・並行実行契約</b><br>Graph 再利用時の「形状バケット化・固定入力バッファ・ストリーム別ワークスペース分離」と、MoE 動的ルーティング／可変長マスクの「パディングまたは静的区間限定キャプチャ」を事前ルール化する。</td><td>低（設計段階）</td><td><b>大</b><br>ポインタ不整合や作業領域衝突による「静かなデータ破損」を防止</td><td><b>完全合意（3/3）</b><br>※R2 で Claude も最優先採用</td></tr><tr><td><b>4</b></td><td><b>GPU 世代・SM 別の資源予算定義とサイレント劣化防止</b><br>sm_100（228 KB, tcgen05/TMEM あり）と sm_120（1ブロック 99 KB = 101,376 B, どちらもなし）を明確に分離し、ブロック／SM 単位の制約を仕様化。H100 設定流用時に <code>Autotuner</code> が <code>OutOfResources</code> を <code>inf</code> 扱いして遅い設定を黙って選ぶ事故を防ぐ。</td><td>低（0.5日）</td><td><b>大</b><br>機種差による性能退行とビルド／実行時障害を未然防止</td><td><b>完全合意（3/3）</b></td></tr><tr><td><b>5</b></td><td><b>検証基準の刷新（許容誤差＋境界系＋Sanitizer＋AI同基準）</b><br>実装間の「bit 一致」を廃止し、①fp64 参照比の dtype・演算別許容誤差、②境界・異常系（N=0, 1, 素数, 非倍数, 非連続 stride, 入出力エイリアシング, NaN/Inf, <code>&gt;2^31</code> int32 溢れ, 並行実行）、③<code>compute-sanitizer</code>（memcheck / initcheck / racecheck）を必須化。<b>AI 生成コードにも人間と同基準</b>と実行環境・Nsight/SASS 記録を課す。</td><td>中（1〜2日）</td><td><b>極大</b><br>SASS 目視で見抜けない非同期同期漏れ・範囲外・未初期化・競合を遮断</td><td><b>完全合意（3/3）</b><br>※R2 で initcheck / memcheck も統合</td></tr><tr><td><b>6</b></td><td><b>中間層の活用と「限定降下・隔離」の原則</b><br>Triton で限界が見えても即 CUDA/PTX へ飛ばず、まずタイル／ステージ／分割調整と中間層（Gluon / CuTe DSL / <code>tl.inline_asm_elementwise</code>）を検討。CUDA/CuTe/PTX 降下は実測で E2E 未達が立証された 1〜2 箇所に限定し、PTX は個別審査。共通入口・ディスパッチ表で隔離し、オーナーと廃止・見直し条件を明記する。</td><td>中〜高（降下時のみ）</td><td><b>大</b><br>次世代 GPU（sm_120a 非互換等）での保守負債を最小化</td><td><b>完全合意（3/3）</b></td></tr></tbody></table></div>
+<hr>
+<h4>2. 意見が割れた論点とトレードオフ</h4>
+<p>以下の 6 点は 3 者で主張が分かれました。プロジェクトの期間・運用寿命・律速特性に応じて人間が判断してください。</p>
+<h5>論点 1：Triton で止める／CUDA に降りる「正確な降下ゲート」</h5>
+<ul><li><b>Claude</b>：<code>CompiledKernel.n_spills == 0</code> かつ DRAM 使用率が <code>memcpy</code> 実測の 85% 以上なら停止。降下は「必要な命令（例：sm_120 の NVFP4 ブロックスケール MMA）が SASS に出ず、Gluon/CuTe DSL でも書けない場合のみ」。Triton 3.x でも TMA・ワープ特化は記述可能と指摘。</li><li><b>Gemini</b>：DRAM 85% 基準は小バッチ低遅延（レイテンシ律速）や計算律速（FP8/NVFP4）で破綻する。実務で降りる主因は命令欠如だけでなく、自動スケジューラのワープ特化・共有メモリ多重化で 2〜3 割負ける点にある。</li><li><b>GPT</b>：「スピルゼロ＋帯域 85%」では E2E 未達を見逃す一方、スピルがあっても E2E 目標と資源制約を満たすなら止めてよい。スピルや資源超過は「調査開始の合図（調整対象）」であり降下の十分条件ではない。命令が揃っていても配置・スケジューリング差は残るため、「同条件での E2E 改善幅 vs 保守費用」で決めるべき。</li><li><b>人間の判断基準</b>：</li><li><b>最終ゲートは GPT 案（E2E 目標達成と保守費用対効果）を採用</b>し、Claude の <code>n_spills == 0</code> と Gemini の「ncu ストール要因確認」を<b>調査トリガー</b>として使う。</li><li>「TMA／ワープ特化が必要＝即 CUDA」と決め打ちせず、<b>対象 Triton 版・対象 SM で意図した SASS と性能が出るかを実測してから降下</b>を判断する。</li></ul>
+<h5>論点 2：共有メモリ上限（101,376 B）の <code>early_config_prune</code> で全候補除外時に例外停止するか</h5>
+<ul><li><b>Claude（Gemini 賛同）</b>：<code>(BM+BN)*BK*bytes*num_stages &lt;= 101,376</code> を超える候補を事前除外し、<b>全候補が外れたら例外で即停止</b>させる（サイレント劣化を即死させるため）。</li><li><b>GPT</b>：数式はコンパイラの追加バッファやアラインメントを含まないため<b>概算の候補削減</b>に留めるべき。概算式だけで全除外→例外終了にすると、実際には実行可能な最適候補まで落とすリスクがある。</li><li><b>人間の判断基準</b>：</li><li><b>二段構えにする</b>のが最適。①明白な超過だけを概算式で事前枝刈りし、②コンパイル後の実共有メモリ量／<code>OutOfResources</code> 発生率を監視して「有効候補がゼロ（または想定レンジ外）なら <code>inf</code> で握りつぶさず明示エラー終了」とする。</li></ul>
+<h5>論点 3：「bit 一致」を完全廃止するか、決定性検査として残すか</h5>
+<ul><li><b>Gemini</b>：リダクション順や量子化丸めの差で必ずズレるため、「参照実装比の許容誤差」へ全面置換すべき。</li><li><b>Claude</b>：<b>別実装との比較</b>は許容誤差でよいが、<b>「同一設定・同一入力を 2 回流して bit 一致するか（決定性検査）」</b>は残すべき。非同期競合による値の揺れを最安で捕まえられるため（autotune 設定も機種別に固定）。</li><li><b>GPT</b>：演算の性質ごとに bit 一致か許容誤差かを明示定義する。</li><li><b>人間の判断基準</b>：</li><li><b>Claude の分離案を採用</b>（<code>対参照実装 ＝ dtype 別許容誤差</code>、<code>同一実装・同一設定の反復実行 ＝ bit 一致</code>）。テストコストが極めて低く、競合バグ検知の費用対効果が高い。</li></ul>
+<h5>論点 4：量子化（FP8 / NVFP4）をどの順番で入れるか</h5>
+<ul><li><b>Gemini（R1）</b>：「起動数削減・Graph → 量子化 → Triton 化 → CUDA 化」の固定順位を推奨。</li><li><b>Claude</b>：2 週間枠で Triton 化より先に量子化を置くと精度評価に工数を吸われる。短期なら<b>既製カーネルがある形式のみ</b>に限定すべき。</li><li><b>GPT</b>：固定順位は不適切。「精度予算と期待 E2E 利得」で順序を決めるべき。</li><li><b>人間の判断基準</b>：</li><li><b>既製カーネル＋既存の評価ベンチがあるなら前半（Graph 直後）に実施</b>。精度評価基盤が未整備、または独自量子化スキームなら Triton 化の後に回すか、2 週間スコープから外す。</li></ul>
+<h5>論点 5：フォールバック二重保守と継続回帰監視（夜間 SASS 差分）の投資対効果</h5>
+<ul><li><b>Claude / GPT</b>：検証済み実装（Triton/Eager）へのフォールバック経路、オーナー・廃止期限の明記、AI 生成コードを含む回帰監視（Claude は毎晩ベンチ＋SASS 命令数差分、GPT は環境・Nsight/SASS ログ保存）を推奨。</li><li><b>Gemini</b>：1〜2 週間の短期案件では自作下位実装＋フォールバックの二重保守は工数過多。SASS 命令数差分の夜間監視も過剰で、PR 時の ncu ストール確認を優先すべき。</li><li><b>人間の判断基準</b>：</li><li><b>長期運用の基盤・複数 GPU 世代対応</b> → Claude / GPT 案（ディスパッチ＋フォールバック＋自動回帰）。</li><li><b>1〜2 週間の短期 PoC／単一機種</b> → Gemini 案（PR 時の <code>compute-sanitizer</code> ＋ ncu ストール比較をゲート化）。なお、参照用の Eager 実装はテスト用に必須で存在するため、緊急切替スイッチとして残すだけなら二重保守コストはほぼゼロ。</li></ul>
+<h5>論点 6：融合と CUDA Graph の統合可否、および MoE 偏り・Occupancy・再コンパイルの扱い</h5>
+<ul><li><b>Claude</b>：起動数削減と Graph は重なるのでまとめるべき。また MoE の負荷偏り・Occupancy 低下・再コンパイル遅延は<b>CUDA に降りても解決しない</b>（それぞれトークン整列／タイル割当、無視可［低 Occupancy でも速い設定あり］、形状バケット化＋事前ウォームアップで対処）。</li><li><b>Gemini</b>：カーネル融合（帯域・中間メモリ削減）と CUDA Graph（起動オーバーヘッド隠蔽・動的形状制約）は別機構であり、統合は誤り。</li><li><b>人間の判断基準</b>：</li><li><b>両者の正しい側をそのまま採る</b>：①「融合（帯域削減）」と「CUDA Graph（起動隠蔽）」は別手段として独立管理する（Gemini 採用）、②「MoE 偏り・低 Occupancy・動的再コンパイル」は CUDA 降下の理由から除外し、アルゴリズム／バケット化で解く（Claude 採用）。</li></ul>
+<hr>
+<h4>3. 推奨実行タイムライン（2 週間＝14 日スプリント想定）</h4>
+<p>意思決定の戻りを防ぐため、各フェーズに <b>Exit Gate（ここで E2E 目標を満たせば即終了）</b> を設けます。</p>
+<h5>Phase 1：計測と「自作しない高速化」（Day 1〜3）</h5>
+<ol><li><b>プロファイリングと要件固定（Day 1）</b></li></ol>
+<ul><li>Nsight Systems で代表形状・バッチ分布（小バッチ低遅延含む）を計測し、初回コンパイルと定常実行を分離。ボトルネックを「起動／帯域／計算」に分類。</li><li>対象 GPU（例：sm_120＝99 KB/block vs sm_100＝228 KB/block）の資源仕様と、E2E 遅延目標・精度予算を明文化。</li></ul>
+<ol><li><b>既製ライブラリ・融合・Graph 適用（Day 2〜3）</b></li></ol>
+<ul><li>注意機構・GEMM・MoE・量子化に <b>FlashInfer / CUTLASS / cuBLASLt</b> 等の既製最適化カーネルを優先適用。</li><li><code>torch.compile</code> で帯域律速な標準融合（Softmax / LayerNorm / RMSNorm 等）を実施。</li><li>静的区間を <b>CUDA Graph 化</b>（必須契約：形状バケット化＋事前ウォームアップ、固定入力バッファ、ストリーム別ワークスペース分離、MoE 等は容量上限パディング）。</li><li>既製カーネルと精度評価系が揃っている量子化（FP8/NVFP4）があればここで適用。</li><li><b>Exit Gate 1</b>：E2E 目標と精度予算を満たしたら <b>ここで完了（自作カーネルは書かない）</b>。</li></ul>
+<h5>Phase 2：残存ホットスポットの Triton 3.x / 中間 DSL 最適化（Day 4〜8）</h5>
+<ol><li><b>対象絞り込みと安全策の実装（Day 4〜5）</b></li></ol>
+<ul><li>Phase 1 後に残った支配的ボトルネック上位のみを Triton 3.x（必要に応じて Gluon / CuTe DSL / <code>tl.inline_asm_elementwise</code>）で実装。</li><li>GPU 別の共有メモリ上限に基づく候補枝刈りと、<code>OutOfResources</code> 全滅・劣化時の明示エラー化を実装（<code>inf</code> 握りつぶし禁止）。autotune 選定設定は機種ごとに固定。</li></ul>
+<ol><li><b>多層テストゲートとチューニング（Day 6〜8）</b></li></ol>
+<ul><li>タイルサイズ・<code>num_stages</code>・分割を調整し、Nsight Compute（ストール要因・スピル・遅延）と SASS で検証。</li><li>AI 生成コード・人間実装を問わず、以下を CI 合格条件とする：</li><li>fp64 参照比の dtype／演算別許容誤差テスト</li><li>同一設定 2 回実行の <b>bit 一致（決定性）</b> テスト</li><li>境界・異常系（N=0, 1, 素数, 非倍数, 非連続 stride, 入出力重なり, NaN/Inf, <code>&gt;2^31</code> int32 溢れ, 並行実行）</li><li><code>compute-sanitizer</code>（<code>memcheck</code> / <code>initcheck</code> / <code>racecheck</code>）全通過</li><li><b>Exit Gate 2</b>：E2E 目標・精度・安全ゲートを満たしたら <b>Triton / 中間 DSL で完了（CUDA に降りない）</b>。</li></ul>
+<h5>Phase 3：実測限界箇所のみの CUDA C++ / CuTe / PTX 降下と運用引き渡し（Day 9〜14）</h5>
+<ol><li><b>降下審査と試作（Day 9〜11）</b></li></ol>
+<ul><li>Phase 2 の調整後も E2E 未達が立証された <b>1〜2 箇所</b> に限り着工（例：sm_120 で必要な MMA 命令が SASS に出ない、配置・スケジューリング差で E2E 要件に届かない等）。PTX 使用は保守負債を理由に個別承認制とする。</li><li>共通ディスパッチ入口の裏に小関数として隔離し、検証済み実装（Triton / Eager）へ戻せる切替スイッチを併設。</li></ul>
+<ol><li><b>厳格検証と本番採否判定（Day 12〜14）</b></li></ol>
+<ul><li>Phase 2 と同一の正確性・境界・決定性テストに加え、<code>compute-sanitizer</code>（特に TMA／共有メモリ同期契約に対する <code>racecheck</code> / <code>memcheck</code> / <code>initcheck</code>）を必須通過。</li><li><b>最終採否基準</b>：同条件の E2E 改善幅が「保守コスト（機種依存・次世代 SM 非互換リスク）」を上回ることを Nsight Compute 結果と合わせて実証できた場合のみ本番マージ。</li><li>GPU／ドライバ／コンパイラ版・入力条件・Nsight/SASS 記録を保存し、<b>オーナー（持ち主）と廃止・見直し期限</b>をコードおよびドキュメントに明記してリリース。</li></ul></div>
+  </section>
+
+  <section class="panel hide" id="panel-r2" data-round="r2" style="margin-top:12px">
+    <h2><span class="no">Round 2</span>相互反論・クロスレビュー（他2者の意見を読んで反論・撤回）</h2>
+    <article class="speaker gem"><div class="speaker-head"><span class="speaker-name">Gemini (agy)</span><span class="speaker-time">応答 42.7 秒</span></div><h4>1. 他 2 者の指摘のうち「最重要で即採用すべき」もの</h4>
+<ul><li>**Claude の <code>early_config_prune</code> と中間層（CuTe DSL / Gluon）の提示**：H100 向け設定を sm_120（99 KB）へ流用した際に <code>Autotuner</code> が <code>OutOfResources</code> を無視して遅い構成を選ぶサイレント劣化を即死させ、全面 CUDA 化の前に工数を圧縮できる。</li><li><b>GPT の CUDA Graph アドレス寿命・並行ワークスペース衝突とメモリ安全性（エイリアシング／範囲外）検証</b>：数値誤差や SASS 確認では見抜けない、非同期転送・グラフ再利用特有の静かなデータ破損を塞げる。</li></ul>
+<h4>2. 他 2 者の指摘への反論・優先度の引き下げ・見落とし</h4>
+<ul><li><b>Claude への反論</b>：①「DRAM 85%・命令有無」の降下基準は、小バッチ低遅延（レイテンシ律速）や FP8/NVFP4 計算律速で破綻する。実務で降りる主因も命令欠如より、自動スケジューラのワープ特化・共有メモリ多重化で 2〜3 割負ける点にある。②カーネル融合（帯域削減）と CUDA Graph（起動隠蔽・動的形状制約あり）は別機構であり統合は誤り。③SASS 命令数差分の夜間監視は 1〜2 週間案件には過剰で、ncu のストール要因を見るべきだ。</li><li><b>GPT への反論</b>：sm_120 の 99 KB 制約や AI 生成コード特有の非同期バグ傾向への具体策が薄く一般論に留まる。短期開発で自作下位実装とフォールバックの二重保守を前提にするのも工数過多だ。</li><li><b>3 者共通の重大な見落とし</b>：「Triton か自作 CUDA か」の前に <b>FlashInfer / CUTLASS / cuBLASLt 等の既製最適化カーネル</b> を挟む視点が欠けている。1〜2 週間で NVFP4 や MoE をゼロから書く前提自体を捨てるべきだ。</li></ul>
+<h4>3. 最終的な推奨アクションプラン</h4>
+<ol><li><b>計測と「自作しない高速化」の完遂（1〜3日目）</b>：Nsight Systems で律速と動的区間を特定し、既製カーネル導入、<code>torch.compile</code> 融合、静的区間の CUDA Graph 化（ワークスペース寿命契約つき）、精度予算付き量子化を順に実施する。</li><li><b>残存ホットスポットの Triton 3.x / 中間 DSL 化（4〜8日目）</b>：<code>early_config_prune</code> で sm_120 超過を即エラー化し、AI 生成コードは fp64 誤差・境界/非連続 stride/エイリアシング・<code>n_spills == 0</code> を CI ゲート化する。</li><li><b>実測限界のみ CUDA C++/CuTe/PTX へ降下（9〜14日目）</b>：調整後も E2E 未達が立証された 1〜2 箇所に限定し、<code>compute-sanitizer</code>（racecheck/memcheck）と ncu のストール・遅延比較で本番採否を決める。</li></ol></article>
+<article class="speaker cla"><div class="speaker-head"><span class="speaker-name">Claude (claude)</span><span class="speaker-time">応答 47.5 秒</span></div><h3>1. 他の2者の指摘で、最重要としてすぐ採るもの</h3>
+<ul><li><b>GPT の「Graph を再利用するときの形状とアドレスの寿命、並行実行での作業領域の共有」と、Gemini の「MoE の動的ルーティングと Graph がぶつかる」</b>を、一つのルールとして採ります。Graph はキャプチャしたときのポインタをそのまま再生します。入力を固定バッファへ写し忘れたり、作業領域をストリーム間で共有したりすると、遅くなるのではなく結果が黙って壊れます。1〜2週間で最初に効く手は Graph なので、このルールを最初に決めます。</li><li><b>GPT の「入出力の重なり・未初期化値」</b>も採ります。私の Round 1 は racecheck だけで、<code>compute-sanitizer</code> の memcheck と initcheck が抜けていました。</li></ul>
+<h3>2. 反論・優先度の引き下げ</h3>
+<ul><li><b>Gemini の「TMA・ワープ特化が要るなら降りる」</b>は前提が古いです。Triton 3.x にも TMA 記述子とワープ特化の指定があります（対応する機種は版によって違います）。降りる理由になるのは、必要な命令（たとえば NVFP4 のブロックスケール MMA）が sm_120 で出ていないことを SASS で確かめたときだけです。</li><li><b>Gemini の「MoE の負荷の偏り・Occupancy の低下・再コンパイルの遅延」</b>は、どれも CUDA に降りても直りません。</li><li>偏りは、トークンの並べ替えとタイルの割り当てで直します。</li><li>再コンパイルは、形状をいくつかの大きさにまとめ（バケット化）、事前にウォームアップすれば片づきます。</li><li>Occupancy は低くても速い設定が普通にあるので、合格の条件にしません。</li><li><b>Gemini の「bit 一致を許容誤差に置き換える」</b>は置き換えすぎです。</li><li>別の実装との比較は許容誤差で十分です。</li><li>ただし「同じ設定で2回流して bit まで同じになるか」は残します。競合で値が揺れるバグを捕まえる、いちばん安い検査だからです。</li><li>autotune が選ぶ設定も、機種ごとに固定します。</li><li><b>Gemini の順番③「量子化を Triton 化より先に」</b>は、精度の評価に工数を取られます。2週間でやるなら、既製のカーネルがある形式だけにします。</li></ul>
+<h3>3. 推奨アクションプラン</h3>
+<ol><li><b>計測と Graph（1〜3日目）</b></li></ol>
+<ul><li>Nsight Systems で、区間ごとに「起動数で詰まっている／帯域で詰まっている／計算で詰まっている」に分けます。</li><li>Graph は次の条件でキャプチャします。形状のバケット、固定の入力バッファ、ストリームごとの作業領域。MoE は容量の上限までパディングします。</li></ul>
+<ol><li><b>Triton の合格ゲート</b></li></ol>
+<ul><li><code>n_spills == 0</code> を条件にします。</li><li><code>early_config_prune</code> で、101,376 B を超える設定を先に外します。</li><li>テストは次のとおりです。全部通れば Triton で止めます。</li><li>端の形状、連続でない stride、入出力の重なり、NaN/Inf</li><li>fp64 の参照と比べ、dtype ごとに許す幅を決める</li><li>同じ設定で2回流して bit まで一致するか</li><li>compute-sanitizer の memcheck / initcheck / racecheck</li></ul>
+<ol><li><b>CUDA に降りる条件</b></li></ol>
+<ul><li>必要な命令が SASS に出ない、または Gluon や CuTe DSL でも書けないときだけ降ります。</li><li>降りた版には、持ち主・消す日・Triton 版に戻す道を付けておきます。</li></ul></article>
+<article class="speaker gpt"><div class="speaker-head"><span class="speaker-name">GPT (codex)</span><span class="speaker-time">応答 96.3 秒</span></div><p><b>1. 他 2 者の指摘のうち「最重要で即採用すべき」もの</b></p>
+<p>Geminiの「小バッチの起動遅延を評価する」、Claudeの「GPU別に資源・機能を分ける」。前者は遅延目標と評価指標のずれ、後者は使えない設定の持ち込みを防ぐ。101,376 Bも対象機種とブロック／SM単位を明記する。</p>
+<p><b>2. 他 2 者の指摘への反論・優先度の引き下げ・見落とし</b></p>
+<ul><li>Geminiの資源超過・スピルは調査開始の条件で、降下の十分条件ではない。CUDAでも物理容量は増えないので、まずタイル・ステージ数・分割を調整する。TMA・ワープ特化も、必要な制御をTritonで表現できるなら降下理由にならない。</li><li>Claudeの「スピルゼロ＋帯域85%」ではE2E未達を見逃す。「必要命令が書けない場合だけ降下」も狭すぎる。命令が揃っていても配置・スケジューリングの制御差は残る。逆に、スピルがあってもE2E目標と資源制約を満たすなら止めてよい。</li><li>Claudeの共有メモリ式は候補削減の概算に限る。追加バッファやアラインメントを含む生成物の使用量で確認する。式だけで全候補を除外して例外終了する設計は、実行可能な候補まで失う恐れがある。</li></ul>
+<p><b>3. 最終的な推奨アクションプラン</b></p>
+<ol><li><b>実運用のE2Eを基準にする。</b> Nsight Systemsで代表形状・入力分布の遅延と起動待ちを測り、初回コンパイルと定常実行を分離。融合・起動数削減、形状・アドレス寿命などの再利用条件を満たす区間のGraph化を試す。</li><li><b>支配的処理だけTritonで調整する。</b> 量子化の順番は精度予算と期待E2E利得で決める。Geminiの固定順位は採用しない。要求を満たせば終了する。</li><li><b>未達箇所だけ下位実装を試作する。</b> 既存ライブラリ・中間DSL・CUDA/CuTeを比較し、PTXは必要性を別判定。AI生成にも演算別の誤差基準、境界・stride・並行実行、メモリ／競合検査を課す。同条件のE2E改善と保守費用で採否を決める。</li></ol></article>
+  </section>
+
+  <section class="panel hide" id="panel-r1" data-round="r1" style="margin-top:12px">
+    <h2><span class="no">Round 1</span>ブラインド独立レビュー（互いの意見を見ずに回答）</h2>
+    <article class="speaker gem"><div class="speaker-head"><span class="speaker-name">Gemini (agy)</span><span class="speaker-time">応答 48.4 秒</span></div><ol><li><b>良い設計ポイント</b></li></ol>
+<ul><li><code>triton-vs-cuda.md</code> が、帯域律速（80〜95%）の融合処理（Softmax、LayerNorm、RMSNorm、マスク後処理）と、sm_120 の共有メモリ上限（101,376 B）・レジスタスピル・TMA/ワープ特化が効く領域を明確に分離している点。</li><li>AI生成カーネルの評価軸に Nsight Compute・SASS 確認を含め、暗黙の性能退行を見抜く視点を持つ点。</li><li>1〜2週間の短期制約を前提に、自作カーネルの前に CUDA Graph や起動数削減を置く優先順位を問うている点。</li></ul>
+<ol><li><b>バグ・競合・エッジケース・設計上の欠陥</b></li></ol>
+<ul><li>**<code>triton-vs-cuda.md</code>（Softmax/LayerNorm/RMSNorm 評価指標の偏り）**：帯域80〜95%到達のみを実用基準とするが、超低遅延エッジ推論の小バッチは帯域ではなく起動遅延・レイテンシ律速。帯域基準だけで Triton を選ぶと遅延要件を落とす。</li><li>**<code>triton-vs-cuda.md</code>（「bit一致」検証基準の欠陥）**：並列リダクションや FP8/NVFP4 量子化は加算順序や融合差で丸め誤差が生じる。bit一致は正当な最適化を弾く一方、TMA 非同期転送の同期漏れや共有メモリ競合といった並列安全性バグを検知できない。</li><li>**<code>triton-vs-cuda.md</code>（sm_120・<code>OutOfResources</code> 以外の限界欠落）**：共有メモリ 101,376 B 超過とスピルのみ挙げているが、MoE のトークン偏りによる負荷不均衡、レジスタ増に伴う Occupancy 低下、動的形状の再コンパイル遅延が抜けている。</li><li>**<code>triton-vs-cuda.md</code>（CUDA Graph と動的処理の競合）**：MoE の動的ルーティングや可変長マスク後処理は CUDA Graph キャプチャと競合する。静的化・パディング前提を欠くと手戻りが発生する。</li></ul>
+<ol><li><b>最小差分で効く修正・テスト追加案</b></li></ol>
+<ul><li><b>降下境界の定量ゲート化</b>：帯域律速の標準融合処理は Triton 3.x / <code>torch.compile</code> で止める。CUDA C++/CuTe/PTX への降下は ①sm_120（101,376 B）での <code>OutOfResources</code> やスピル発生、②FP8/NVFP4・MoE で TMA・ワープ特化が必須、の実測証明時に限定する。</li><li><b>検証テストの再定義</b>：「bit一致」を「参照実装比の許容誤差＋非2の累乗・境界サイズ検証」へ改め、SASS／Nsight Compute によるスピルゼロ・レイテンシ回帰テストを必須化する。</li><li><b>1〜2週間の優先順位固定</b>：①プロファイル特定 → ②<code>torch.compile</code> の起動数削減と静的区間の CUDA Graph 化 → ③FP8/NVFP4 量子化 → ④上位ボトルネックのみ Triton 化 → ⑤限界実測後のみ CUDA C++/CuTe/PTX 化。</li></ul>
+<ol><li><b>リファクタリング・運用面の提言</b></li></ol>
+<ul><li><b>AI生成カーネルの適用分離と自動ゲート</b>：反復検証は Triton を優先し、非同期同期バグを静かに混入させやすい CUDA C++/CuTe/PTX は境界値テスト＋Nsight Compute 差分検証の自動化を本番投入条件とする。</li><li><b>GPU別リソース予算の仕様化</b>：sm_120（101,376 B）等の資源差による <code>OutOfResources</code> を防ぐため、共有メモリ・レジスタ上限とフォールバック経路を設計仕様として管理する。</li></ul></article>
+<article class="speaker cla"><div class="speaker-head"><span class="speaker-name">Claude (claude)</span><span class="speaker-time">応答 70.3 秒</span></div><h3>1. 良い設計ポイント</h3>
+<ul><li>Triton と CUDA の境界を、好みではなく資源と命令の制約で決めようとしています。具体的にはレジスタスピル、共有メモリ超過、ワープ特化と TMA です。</li><li>共有メモリの上限 101,376 B と対象の機種を数値で書いているので、前提を再現できます。</li><li>問い3 で工数を 1〜2 週間に決め、自作カーネルを最後に回しています。安い手から試す順序になっています。</li></ul>
+<h3>2. バグ・競合・エッジケース・設計上の欠陥</h3>
+<ul><li>**<code>triton-vs-cuda.md</code>「背景」**：sm_100 と sm_120 を「Blackwell」でひとまとめにしています。sm_100 には tcgen05/TMEM があり共有メモリは 228 KB、sm_120 はどちらもなく 1ブロック 99 KB です。境界線は機種ごとに変わります。さらに、H100 向けの <code>triton.Config(num_stages=4)</code> を持ち込むと <code>OutOfResources</code> になり、<code>Autotuner._bench</code> はこれを inf 扱いにして黙って外します。その結果、遅い設定が警告なしで選ばれます。</li><li><b>同「背景」の「80〜95%」</b>：何に対する割合か（理論ピークか、memcpy の実測か）が書かれていません。形状と dtype も決まっていません。デコードの小さい形状は起動遅延で決まるので、帯域の割合では測れません。</li><li><b>問い2「bit一致」</b>：実装が違えばリダクションの順も違うので、一致しないのが普通です。さらに autotune が機械ごとに違う BLOCK を選ぶと、同じコードでも結果が変わり、決定性が保てません。FP8/NVFP4 では amax・丸め・スケールの配置まで決めておく必要があります。</li><li><b>問い1 の二択</b>：中間の選択肢が抜けています。Gluon、CuTe DSL、<code>tl.inline_asm_elementwise</code> です。また <code>sm_120a</code> 専用のコードは次の世代で動かず、その保守の費用も判断材料に入っていません。</li></ul>
+<h3>3. 最小差分で効く修正・テスト追加案</h3>
+<ul><li><b>止める条件を数値にする</b>：<code>CompiledKernel.n_spills == 0</code> で、かつ ncu で測った DRAM の使用率が memcpy の実測の 85% 以上なら Triton で終わりにします。CUDA に降りるのは、必要な命令が Triton で書けないときだけにします。</li><li><b>設定を先に絞る</b>：<code>early_config_prune</code> で <code>(BM+BN)*BK*bytes*num_stages ≤ 101,376</code> を満たさない設定を先に外します。全部外れたら例外で止めます。</li><li><b>形状ごとのテスト</b>：N=0、1、素数、BLOCK の倍数でない大きさ、連続でない stride、2^31 を超える大きさ（<code>pid*BLOCK</code> が int32 であふれる）を並べます。</li><li>誤差は fp64 の参照と比べ、dtype ごとに許す幅を決めます。</li><li>同じ入力を 2 回流して bit まで同じになるか確かめます。</li><li>CUDA 版は <code>compute-sanitizer --tool racecheck</code> を通します。</li></ul>
+<h3>4. リファクタリング・運用面の提言</h3>
+<ul><li><b>入口をそろえる</b>：参照（eager）、Triton、CUDA を同じ入口で並べ、機種と形状の表で使う版を選びます。CUDA に降りた版には、持ち主と「いつ消すか」を書いておきます。</li><li><b>測ってから決める</b>：問い3 の最初に Nsight Systems での計測を置きます。CUDA Graph と起動数の削減は重なっているので一つにまとめ、量子化には精度の確認を付けます。AI が書いたカーネルは、上のテストと、機種ごとの毎晩のベンチ（SASS の命令数の差分つき）を通ったものだけ入れます。</li></ul></article>
+<article class="speaker gpt"><div class="speaker-head"><span class="speaker-name">GPT (codex)</span><span class="speaker-time">応答 92.8 秒</span></div><ol><li><b>良い設計ポイント</b></li></ol>
+<ul><li>融合・帯域律速と、スピル・共有メモリ不足を分け、低水準化を検討する理由を具体化している。</li><li>起動数、CUDA Graph、正確性検証を同じ議題に含め、カーネル単体の速度に議論を閉じていない。</li></ul>
+<ol><li><b>バグ・競合・エッジケース・設計上の欠陥</b></li></ol>
+<p>対象は <code>triton-vs-cuda.md</code>。実装・関数名は未提示のため、以下は設計条件の不足の指摘となる。</p>
+<ul><li>「背景」：帯域80〜95%の測定条件と、共有メモリ101,376 Bの適用範囲が不足。ブロック／SM単位などを明記しなければ、資源可否の判定に使えない。</li><li>「問い1」：「絶対に出ない」の立証基準がない。Tritonの構成調整・分割を試した結果と、下位実装を比較する条件が必要。</li><li>「問い2」：bit一致の対象、許容誤差、末尾マスク、非連続stride、入出力の重なりが未定義。範囲外アクセスや未初期化値の漏出を検出する要件もない。</li><li>「問い3」：Graph再利用時の形状・アドレス寿命、並行実行時の作業領域共有が未定義。TMA等を採用するなら、コピー完了と共有メモリ再利用の同期契約も必要。</li></ul>
+<ol><li><b>最小差分で効く修正・テスト追加案</b></li></ol>
+<ul><li>測定条件を固定し、E2E時間→起動数・Graph適用可否→帯域／計算／資源の律速を確認する。量子化は精度予算を先に決め、自作カーネルは残った支配的処理に限定する。</li><li>参照実装との差分試験に、空・端数サイズ、異なるstride、NaN/Inf、同時実行、資源超過を追加。bit一致か許容誤差かを演算別に定義し、メモリ・競合検査を併用する。SASS確認だけでは正しさを保証できない。</li><li>E2E目標・精度・資源制約を満たせばTritonで止める。調整後も未達、または必要な制御を表現できない箇所を下位実装で試作し、同条件で改善を実証してから採用する。</li></ul>
+<ol><li><b>リファクタリング・運用面の提言</b></li></ol>
+<ul><li>CUDA C++／CuTe／PTXの実装は小さな関数に隔離し、形状・dtype・配置の事前条件と、検証済み実装へのフォールバックを用意する。PTX採用の必要性は個別に判断する。</li><li>AI生成コードにも同じ合格基準を課す。GPU・ドライバ・コンパイラ版、入力条件、Nsight／SASS結果を保存し、更新時に精度・速度の回帰を確認する。生成の速さを検証工数の削減と混同しない。</li></ul></article>
+  </section>
+
+  <div class="share-row">
+    <a class="share-btn" href="https://x.com/intent/tweet?text=Gemini%C3%97Claude%C3%97GPT%20%E3%81%AE3%E8%80%85%E8%87%AA%E5%8B%95%E3%83%87%E3%82%A3%E3%83%99%E3%83%BC%E3%83%88%E5%AE%9F%E9%8C%B2%EF%BC%9ATriton%20%E3%81%A7%E6%AD%A2%E3%82%81%E3%82%8B%E5%A2%83%E7%95%8C%E7%B7%9A%E3%81%A8%E3%80%81CUDA%20C%2B%2B%20/%20CuTe%20/%20PTX%20%E3%81%AB%E9%99%8D%E3%82%8A%E3%82%8B%E3%81%B9%E3%81%8D%E6%9C%AC%E5%BD%93%E3%81%AE%E6%9D%A1%E4%BB%B6%0A%23TrioDebate%20%23LLM&url=https%3A//researchnote.org/trio-debate/library/triton-vs-cuda/" target="_blank" rel="noopener">X でこのディベートをシェア ↗</a>
+    <a class="btn" style="color:var(--ink);border-color:var(--line)" href="/library/">← 図書館一覧へ戻る</a>
+    <a class="btn" style="color:var(--accent);border-color:var(--accent)" href="/">このハーネスの仕組み＆コードを見る →</a>
+  </div>
+
+  <section class="card">
+    <h3 style="margin-top:0">他の公開ディベートを読む</h3>
+    <ul style="margin:0"><li><a href="/library/harness-vs-wrapper/">自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？</a>（AIハーネス・設計）</li><li><a href="/library/ml-eval-rigor/">単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル</a>（ML 評価・再現性）</li></ul>
+  </section>
+</main>
+
+<script>
+const tabs = document.querySelectorAll('.tab');
+const panels = document.querySelectorAll('.panel');
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.remove('on'));
+  t.classList.add('on');
+  const k = t.dataset.tab;
+  panels.forEach(p => {
+    p.classList.toggle('hide', k !== 'all' && p.dataset.round !== k);
+  });
+  window.scrollTo({top: Math.min(window.scrollY, 260), behavior: 'smooth'});
+}));
+</script>
+<script async src="https://unei-dash.web.app/pv.js" data-site="researchnote"></script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル｜Trio Debate 図書館</title>
+<meta name="description" content="コンシューマー GPU 1 枚の予算でペア設計・事前登録・効果量区間をどう組むか、コンペ・査読の改革案まで 3 社が議論。 Gemini・Claude・GPT による3者ブラインド独立レビュー・相互反論・最終合意の全記録。">
+<link rel="canonical" href="https://researchnote.org/trio-debate/library/ml-eval-rigor/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Research Note">
+<meta property="og:title" content="単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル｜Trio Debate 図書館">
+<meta property="og:description" content="コンシューマー GPU 1 枚の予算でペア設計・事前登録・効果量区間をどう組むか、コンペ・査読の改革案まで 3 社が議論。 Gemini・Claude・GPT による3者ブラインド独立レビュー・相互反論・最終合意の全記録。">
+<meta property="og:url" content="https://researchnote.org/trio-debate/library/ml-eval-rigor/">
+<meta property="og:image" content="https://researchnote.org/trio-debate/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル", "description": "コンシューマー GPU 1 枚の予算でペア設計・事前登録・効果量区間をどう組むか、コンペ・査読の改革案まで 3 社が議論。 Gemini・Claude・GPT による3者ブラインド独立レビュー・相互反論・最終合意の全記録。", "url": "https://researchnote.org/trio-debate/library/ml-eval-rigor/", "inLanguage": "ja", "datePublished": "2026-12-21", "author": {"@type": "Person", "name": "Hikaru Miyashita", "alternateName": "宮下 晃", "url": "https://researchnote.org/about/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Trio Debate ハーネス", "item": "https://researchnote.org/trio-debate/"}, {"@type": "ListItem", "position": 2, "name": "公開ディベート図書館", "item": "https://researchnote.org/trio-debate/library/"}, {"@type": "ListItem", "position": 3, "name": "単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル", "item": "https://researchnote.org/trio-debate/library/ml-eval-rigor/"}]}</script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f4f3ef; --paper:#ffffff; --ink:#1d1d1b; --sub:#5a5852; --line:#dcd9d0;
+  --code-bg:#191c22; --code-ink:#e8eaed; --code-dim:#8d94a0;
+  --accent:#2563eb; --accent-soft:#e6effd; --green:#0f766e; --warm:#d97706;
+  --gem:#2563eb; --cla:#d97706; --gpt:#0f766e;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#121316; --paper:#1b1d22; --ink:#ecebe7; --sub:#a3a6ad; --line:#2e313a;
+    --accent:#60a5fa; --accent-soft:#1c2940; --green:#2dd4bf; --warm:#fbbf24;
+    --gem:#60a5fa; --cla:#fbbf24; --gpt:#2dd4bf;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;line-height:1.85;font-size:16px}
+a{color:var(--accent)}
+code,pre{font-family:"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK JP",monospace}
+:not(pre)>code{background:var(--accent-soft);padding:1px 6px;border-radius:4px;font-size:.88em}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header.hero{background:var(--code-bg);color:#f3f4f6;padding:44px 0 38px;border-bottom:4px solid var(--accent)}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;color:#93c5fd;margin:0 0 10px;text-transform:uppercase}
+.hero h1{font-size:clamp(24px,4.6vw,36px);line-height:1.38;margin:0 0 14px}
+.hero .lead{font-size:16px;max-width:46em;margin:0 0 16px;color:#d1d5db}
+.hero-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{display:inline-block;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;border:1px solid #475569;color:#f3f4f6}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:hover{opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:22px}
+.stat{background:#111318;border:1px solid #2b303b;border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:19px;color:#fff}
+.stat span{font-size:12.5px;color:#9ca3af}
+main{padding:12px 0 64px}
+section{margin:44px 0}
+h2{font-size:22px;line-height:1.45;margin:0 0 14px;padding-top:10px;border-top:3px solid var(--ink)}
+h2 .no{color:var(--accent);margin-right:.4em}
+h3{font-size:18px;margin:22px 0 8px}
+h4{font-size:16px;margin:16px 0 6px}
+p{margin:0 0 .95em}
+ul,ol{margin:0 0 1em;padding-left:1.35em}
+li{margin:.35em 0}
+blockquote{margin:12px 0;padding:10px 16px;border-left:4px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.crumb{font-size:13.5px;color:#cbd5e1;margin:0 0 12px}
+.crumb a{color:#93c5fd;text-decoration:none}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:16px 0}
+.callout{background:var(--paper);border-left:5px solid var(--accent);padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--paper)}
+th,td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--sub);font-weight:700;background:var(--bg)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.codebox{position:relative;margin:14px 0}
+.codehead{display:flex;justify-content:space-between;align-items:center;background:#111318;color:#cbd5e1;padding:7px 14px;border-radius:10px 10px 0 0;font-size:12.5px;border:1px solid #2b303b;border-bottom:0}
+.copybtn{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:600}
+pre.code{background:var(--code-bg);color:var(--code-ink);margin:0;padding:15px 16px;border-radius:0 0 10px 10px;border:1px solid #2b303b;font-size:12.8px;line-height:1.62;overflow:auto;max-height:560px}
+pre.code.solo{border-radius:10px;margin:12px 0}
+.arch{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin:18px 0;overflow-x:auto}
+.arch svg{width:100%;min-width:620px;height:auto;display:block}
+.bars{margin:14px 0}
+.barrow{display:grid;grid-template-columns:150px 1fr 72px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bartrack{background:var(--bg);border:1px solid var(--line);border-radius:6px;height:22px;overflow:hidden}
+.barfill{height:100%;border-radius:5px}
+.barfill.gem{background:var(--gem)}.barfill.cla{background:var(--cla)}.barfill.gpt{background:var(--gpt)}
+dl.faq{margin:0}dl.faq dt{font-weight:700;margin-top:16px}dl.faq dd{margin:4px 0 0;color:var(--sub)}
+details.fullcode summary,details.brief summary{cursor:pointer;font-weight:700;padding:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+details.fullcode[open] summary,details.brief[open] summary{border-radius:10px 10px 0 0;border-bottom:0}
+details.brief .brief-body{background:var(--paper);border:1px solid var(--line);border-radius:0 0 10px 10px;padding:16px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin:16px 0}
+.lib-card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;text-decoration:none;color:inherit;transition:.15s}
+.lib-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.07)}
+.lib-cat{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 9px;border-radius:999px;margin-bottom:8px;align-self:flex-start}
+.lib-card h3{margin:0 0 8px;font-size:17px;line-height:1.45;color:var(--ink)}
+.lib-card p{margin:0 0 12px;font-size:13.8px;color:var(--sub);flex:1}
+.lib-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:10px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--bg)}
+.pill.gem{border-color:var(--gem);color:var(--gem)}.pill.cla{border-color:var(--cla);color:var(--cla)}.pill.gpt{border-color:var(--gpt);color:var(--gpt)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.fbtn{font:inherit;font-size:13.5px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:600}
+.fbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:10;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:700}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel.hide{display:none}
+.speaker{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:18px 20px;margin:16px 0}
+.speaker.gem{border-left-color:var(--gem)}.speaker.cla{border-left-color:var(--cla)}.speaker.gpt{border-left-color:var(--gpt)}
+.speaker-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.speaker-name{font-weight:800;font-size:16.5px}
+.speaker.gem .speaker-name{color:var(--gem)}.speaker.cla .speaker-name{color:var(--cla)}.speaker.gpt .speaker-name{color:var(--gpt)}
+.speaker-time{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.share-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:24px 0}
+.share-btn{display:inline-block;padding:7px 15px;border-radius:999px;font-size:13.5px;font-weight:700;text-decoration:none;background:var(--ink);color:var(--bg)}
+@media(max-width:600px){.barrow{grid-template-columns:1fr 64px}.barrow .lbl{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="crumb"><a href="/">Trio Debate ハーネス</a> › <a href="/library/">公開ディベート図書館</a> › ML 評価・再現性</p>
+    <h1>単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル</h1>
+    <p class="lead">コンシューマー GPU 1 枚の予算でペア設計・事前登録・効果量区間をどう組むか、コンペ・査読の改革案まで 3 社が議論。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"><span class="pill gem">R1 Gemini 57.1s</span><span class="pill cla">R1 Claude 46.2s</span><span class="pill gpt">R1 GPT 90.3s</span> <span class="pill gem">R2 Gemini 42.0s</span><span class="pill cla">R2 Claude 58.6s</span><span class="pill gpt">R2 GPT 104.9s</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <details class="brief" style="margin:20px 0">
+    <summary>3 社に同一条件で渡した論点ブリーフ（入力テキスト）を見る</summary>
+    <div class="brief-body"><h2>論点ブリーフ：単一シード・小幅改善のMLベンチマーク競争をどう壊すか</h2>
+<h3>背景（2026年時点）</h3>
+<ul><li>機械学習の論文・賞金付きコンペ・オープンソースモデルのモデルカードでは、単一シード（1回学習）のスコア差 0.3〜1.0 ポイントで「SOTA更新」「手法の優位性」が主張されるケースが依然として多い。</li><li>実測では、同一レシピ・同一アーキテクチャでもシードや GPU 非決定性だけで 1〜5 ポイント動くタスクがあり、さらに「静止評価 vs 実時間遅延」「検証領域の物理的重複・擬似ラベルリーク」「推論条件の交絡」が重なると、見かけの順位が容易に逆転する。</li><li>一方で、個人研究者や小規模チームはコンシューマー GPU 1〜2 枚（例：RTX 5070 12GB）の予算しかなく、何十シードも全条件で回すことは現実的でない。</li></ul>
+<h3>議論してほしい具体的な問い</h3>
+<ol><li>コンシューマー GPU 1枚の現実的な計算予算で、単発比較の罠を避けつつ意味のある主張を行うための「最低限かつ最強の実験プロトコル」（ペア設計・シード数・事前登録・効果量と区間・空間/タスク相関の扱い）は何か？</li><li>「0.01 の差を検出できないなら研究する意味がないのか？」という反論に対し、小予算の実証研究がトップ会議・ワークショップ・コミュニティで評価されるための問いの立て方は？</li><li>コンペ運営や査読プロセスに「現実的に導入可能な評価ルール変更」を 3 つだけ提言するなら何か？</li></ol></div>
+  </details>
+
+  <nav class="tabs" role="tablist" aria-label="ラウンド切替">
+    <button class="tab on" type="button" data-tab="r3">🏆 Round 3：最終合意＆結論</button>
+    <button class="tab" type="button" data-tab="r2">⚔️ Round 2：相互反論（3社）</button>
+    <button class="tab" type="button" data-tab="r1">🔍 Round 1：ブラインド独立意見</button>
+    <button class="tab" type="button" data-tab="all">📜 全文を通しで読む</button>
+  </nav>
+
+  <section class="panel" id="panel-r3" data-round="r3" style="margin-top:12px">
+    <h2><span class="no">Round 3</span>最終合意＆対立点の整理</h2>
+    <div class="card"><p>3者（Gemini / Claude / GPT）の Round 1・Round 2 を統合した最終意思決定サマリーを提示します。</p>
+<p>議論全体を通じて、<b>「単一シードの偶然やGPU非決定性よりも、まずデータリーク・探索予算の偏り・評価単位の誤りという構造的交絡をゼロコストで潰し、その上で『単体スコアの分散』ではなく『ペア差の信頼区間』と『実用上の最小差 $\delta$』で判定する」</b>という核となるプロトコルに収束しました。</p>
+<hr>
+<h3>1. 3 者が合意した核心（採用すべきアクション）</h3>
+<p>※学習コストは 1 回あたり約 1 GPU 時間（RTX 5070 12GB 想定）として試算しています。</p>
+<div class="tblwrap"><table><thead><tr><th>優先度</th><th>採用すべきアクション</th><th>手間・コスト</th><th>インパクト</th><th>合意度</th></tr></thead><tbody><tr><td><b>1</b></td><td><b>再学習前の「構造監査」とテスト集合の封印</b><br>患者・シーン・空間ブロック単位での分割と近重複・境界緩衝帯の確認、擬似ラベル生成元の遮断を最初に実施。候補確定までテスト集合をロックし、探索は検証データのみで行う。</td><td>GPU 0〜1h<br>人手 2〜4h</td><td><b>極大</b><br>（汚染が残ると以降の多シード実験がすべて無意味になる）</td><td><b>3/3 完全合意</b><br>（GPT提案、Gemini・Claudeが最優先採用）</td></tr><tr><td><b>2</b></td><td><b>探索予算・選択規則の統一とベースライン再実行</b><br>主指標・単位・最小実用差 $\delta$・探索試行数・チェックポイント選択規則を事前固定。論文値の転載を禁じ、提案法とベースラインを同一環境・同一探索予算で回す。</td><td>設計・管理のみ<br>（学習費は比較実験に包含）</td><td><b>極大</b><br>（Winner&#x27;s Curse と探索量の偏りはシードを増やしても消えない）</td><td><b>3/3 完全合意</b><br>（Gemini・GPT指摘、Claudeが再実行を追加）</td></tr><tr><td><b>3</b></td><td><b>「ペア差の分散」に基づく 5 ペア比較と全生値開示</b><br>探索未使用の 5 シードでデータ順・拡張乱数を揃え、最終 2 手法を比較。単体 SD ではなく<b>ペア差の平均・SD・95%CI・全 5 ペアの生値</b>を公開する（5 ペアを検出力保証にせず、分布仮定を明記）。</td><td>GPU 10h<br>（2手法×5シード）</td><td><b>極大</b><br>（ペア相関 $\rho$ により分散を縮め、単一シードの偶然と発散を可視化）</td><td><b>3/3 完全合意</b><br>（Claude指摘、Gemini・GPTが最重要採用）</td></tr><tr><td><b>4</b></td><td><b>保存予測からの「独立群単位」ブートストラップ</b><br>画素・パッチ単位の標本抽出を禁止し、保存済み予測から患者・独立シーン単位で両手法共通のリサンプリングを実施。<b>学習シード間の CI と標本間の CI を分けて報告</b>する。</td><td>GPU 0h<br>CPU 約 1h</td><td><b>大</b><br>（空間相関による CI の過小評価と偽陽性の量産を低コストで防止）</td><td><b>3/3 完全合意</b><br>（3者が空間相関を指摘、GPT分離設計に収束）</td></tr><tr><td><b>5</b></td><td><b>「0.01 の微差競争」を降りた主張設計と根拠の厳密化</b><br>「0.3〜1.0pt 改善 vs 1〜5pt 変動」の定義（レンジか SD か）・出典・単位を明確化。微小精度差の証明に固執せず、監査による結論変化・確認費用・頑健性・パレート改善を主主張に据える。</td><td>GPU 0h<br>人手 1〜3日</td><td><b>大</b><br>（査読での門前払いを防ぎ、小予算でもトップ評価を得る切り口になる）</td><td><b>3/3 合意</b><br>（数値定義はClaude・GPT指摘、主張転換は3者一致）</td></tr><tr><td><b>6</b></td><td><b>推論条件の固定・記録と「追加 GPU 時間」付き提言</b><br>数値精度・バッチ・前後処理・環境を固定して開示。運営向けルール変更は 3 点程度に絞り、それぞれに必要な追加 GPU 時間を明記して採用現実性を担保する。</td><td>GPU 0.5〜1h<br>記録工数</td><td><b>中〜大</b><br>（推論交絡の排除と、査読・コンペ運営への導入障壁低減）</td><td><b>3/3 合意</b><br>（※遅延の解釈に一部ズレあり、下記参照）</td></tr></tbody></table></div>
+<hr>
+<h3>2. 意見が割れた論点とトレードオフ</h3>
+<h4>論点 A：検出力不足・微小差をどう判定し、どう主張するか（TOST vs 3値判定 vs 主張転換）</h4>
+<ul><li><b>Claude</b>：予算から最小検出差（MDE）を事前計算・宣言し、予算内で足りなければシードを増やさず<b>同等性検定（TOST）</b>で「差は $\delta$ 未満」という上限を示す主張に転換する。</li><li><b>GPT</b>：MDE（予算と分散で決まる）と許容幅 $\delta$（用途から独立に決める）は別物であり、TOST も検出力不足を起こすため救済策にならない。厳格に <b>① 95%CI 下限 $&gt; \delta$（実用的優位）、② 90%CI 全体が $\pm \delta$ 内（有意水準 5% TOST で同等）、③ どちらでもない（未確定）</b> の 3 値判定にすべき。</li><li><b>Gemini</b>：5 ペア（自由度 4）で TOST を行うと区間が肥大化し「差は数 pt 未満」という無意味な結論になるため不採用。微小差の検定自体を降り、MDE 超えの頑健性や計算効率のパレート改善を主主張にすべき。</li><li><b>人間の判断指針</b>：<b>統計判定は GPT の 3 値判定（優位／同等／未確定）を採用すべき</b>です（5 ペアで TOST を救済策にする Claude 案は査読で突かれます）。その上で、「未確定」で終わらせないための論文設計として Gemini の「パレート改善・頑健性・監査効果への主張転換」を組み合わせるのが最も堅牢です。</li></ul>
+<h4>論点 B：「ノイズ床（SD）未満の優位主張禁止」と必要シード数の見積もり</h4>
+<ul><li><b>Gemini</b>：ベースラインの単体 SD をノイズ床とし（R2 では MDE に修正）、それ未満の優位・SOTA 主張を禁止しない限り単一シード競争は壊れない。また 1〜5pt 変動するなら数十シード必要と主張。</li><li><b>Claude・GPT</b>：単体 SD を検出限界にするのは<b>統計的に誤り</b>。必要ペア数はペア差の SD（$\sigma\sqrt{2(1-\rho)}$）で決まり、例えば $\sigma=0.4\text{pt}, \rho=0.8$ なら $0.5\text{pt}$ 差でも約 5 ペアで検出力 80% に達するため、事前測定なしに「数十シード必須」とは断定できない。</li><li><b>人間の判断指針</b>：<b>「単体 SD＝ノイズ床」は明確に棄却</b>し、ペア差の CI と事前定義の $\delta$ を基準にしてください。一方、Gemini の「チェックリストの自己申告だけでは形骸化する」という制度批判は妥当であり、運営提言には<b>「ペア差の 95%CI 下限が $\delta$（最低でも 0）を超えない場合の優位・SOTA 表現の禁止」</b>を盛り込むかを判断してください。</li></ul>
+<h4>論点 C：最低限プロトコルに「決定論比較・分散分解・順位逆転実証」まで含めるか（GPU 予算配分）</h4>
+<ul><li><b>GPT</b>：「最低限プロトコル」としては詳細な分散分解を後回しにし、<b>計 10〜12 GPU 時間</b>（5 ペア比較＋監査＋保存予測分析）に収めるべき。GPU 非決定性もペア差の変動に吸収できる。</li><li><b>Gemini</b>：GPU 非決定性や発散が 1 回混ざるだけで 5 ペアの対応 t 区間は破綻するため、決定論有無の比較（3〜6 GPU 時間）は必須。</li><li><b>Claude</b>：決定論有無を含むパイロット分散分解（約 16 GPU 時間）に加え、ランダム分割 vs 空間ブロック分割による順位逆転実証（約 13 GPU 時間）まで行い、論拠を固めるべき（※ただし Claude R1 の「2 手法での Kendall $\tau$」は $\pm 1$ の二値になり不適切との Gemini 反論が正当）。</li><li><b>人間の判断指針</b>：用途で切り分けてください。</li><li><b>通常の研究開発の最低限プロトコル</b>として回すなら <b>GPT 案（約 11〜12 GPU 時間）</b>。</li><li><b>評価手法自体を主題とする論文（ワークショップ／Benchmarks 枠）</b>を書くなら、<b>決定論比較＋分割変更による順位逆転実証（＋15〜18 GPU 時間）</b>を上乗せする価値があります（指標は 2 手法の $\tau$ ではなく「順位逆転確率」または「3 手法以上での $\tau$」に修正）。</li></ul>
+<h4>論点 D：「実時間遅延」の解釈（推論レイテンシ vs 遅延到着による精度劣化）</h4>
+<ul><li><b>GPT・Gemini</b>：同一精度・バッチ・ウォームアップ・GPU 同期下での<b>前後処理込み p95 推論遅延</b>の計測を重視。</li><li><b>Claude</b>：元の論点「静止評価と実時間遅延」は、予測が遅れて届くことによる<b>時間ズレ下での精度低下（オンライン評価）</b>の話であり、p95 速度計測は後回しでよいと主張。</li><li><b>人間の判断指針</b>：対象タスクで決定してください。リアルタイム制御・監視・ストリーミング予測なら「p95 遅延を実測し、その遅延分シフトした評価条件で精度を再計測」と両方繋ぐのがベスト。静止画・バッチ系タスクなら GPT/Gemini の p95 遅延計測のみで足ります。</li></ul>
+<h4>論点 E：査読・コンペ運営への強制力の落としどころ</h4>
+<ul><li><b>Claude</b>：非公開データでのブロック分割再評価、探索予算の申告、ペア差 CI を提案。</li><li><b>GPT</b>：「分割・選択規則の事前固定」「全ペア差と区間」「推論条件・総計算費用」の 3 点提出に絞り、導入負荷を最小化。</li><li><b>Gemini</b>：探索予算の自己申告は監査不能で、環境・計算時間の提出は既存チェックリストで形骸化済みと批判。同時に査読での非公開データ再評価は運用障壁が高すぎるとして却下し、主張ルール規制（MDE 未満の優位主張禁止）を推す。</li><li><b>人間の判断指針</b>：提出先を二分して適用してください。</li><li><b>コンペ・ベンチマーク運営向け</b>：Claude 案の<b>「ブロック分割された非公開テストでの再評価」</b>が最も強力（自己申告の抜け道を根本から塞げる）。</li><li><b>学会査読向け</b>：非公開評価は非現実的なため、<b>GPT の 3 点提出＋Gemini の「CI が $\delta$ 未満での SOTA・優位主張禁止」</b>の組み合わせが最も現実的かつ効力があります。</li></ul>
+<hr>
+<h3>3. 推奨実行タイムライン</h3>
+<p>GPU 1 枚（RTX 5070 12GB、1 学習 ≒ 1 時間想定）で手戻りを防ぐ、4 段階＋任意拡張の実行計画です。</p>
+<h4>Phase 0：事前定義と構造監査（Day 1｜GPU 0〜1h / 人手半日）</h4>
+<ol><li><b>評価プロトコルの凍結</b>：主指標、単位、用途に基づく最小実用差 $\delta$、探索予算上限、チェックポイント選択規則、判定基準（優位／同等／未確定の 3 値）を文書に固定。</li><li><b>問題提起の数値検証</b>：既存の「0.3〜1.0pt vs 1〜5pt」の対象タスク・統計量定義（レンジか SD か）と「0.01」の尺度を確定。必要に応じて既存リーダーボードの標本誤差を再計算。</li><li><b>構造監査とテスト封印</b>：患者・シーン・空間ブロックの分割単位、近重複、境界緩衝帯、擬似ラベル生成モデルの学習範囲を監査・修正し、テスト集合を完全ロック。</li></ol>
+<h4>Phase 1：同一条件での探索とベースライン再構築（Day 2｜GPU 予算内）</h4>
+<ol><li>論文の数値転載を禁止し、ベースラインを自環境で再実行。</li><li><b>検証データのみ</b>を使い、ベースラインと提案法に同一の探索予算・選択規則を適用して最終 2 候補を確定（この間、テスト集合には一切触れない）。</li></ol>
+<h4>Phase 2：最低限の厳密比較＝コア実験（Day 3｜GPU 10.5〜11h）</h4>
+<ol><li><b>5 ペア比較（約 10 GPU 時間）</b>：探索に未使用の 5 シードでデータ順・拡張乱数を可能な範囲で揃え、最終 2 候補を学習（2 手法 × 5 シード）。学習発散の有無と全 5 回分の生値を記録。</li><li><b>テスト評価と遅延計測（約 0.5〜1 GPU 時間）</b>：封印していたテスト集合で 1 回だけ推論し予測を保存。同一精度・バッチ・GPU 同期下で前後処理込み p95 遅延（タスクにより遅延シフト精度も）を計測。</li></ol>
+<h4>Phase 3：不確実性の分離解析と 3 値判定（Day 4｜GPU 0h / CPU 1〜2h）</h4>
+<ol><li><b>学習シード間の解析</b>：全ペア差、平均差、ペア差 SD、相関 $\rho$、95%CI（対応 t 区間・分布仮定明記）と 90%CI を算出。</li></ol>
+<ul><li>95%CI 下限 $&gt; \delta$ → <b>実用的優位</b></li><li>90%CI 全体が $\pm \delta$ 内 → <b>実用上同等</b></li><li>上記以外 → <b>未確定</b>（優位主張を禁止）</li></ul>
+<ol><li><b>テスト標本間の解析</b>：保存予測から独立群（患者・シーン・空間ブロック）単位で両手法共通のブートストラップを実施し、シード間 CI と別立てで報告。</li></ol>
+<h4>Phase 4：メタ論文・ワークショップ投稿向けの追加実証（Day 5〜6｜※任意：追加 GPU 15〜18h）</h4>
+<p>※日常評価ではなく「このプロトコル自体を評価・再現性ワークショップや Benchmarks 枠へ投稿する」場合のみ実施。</p>
+<ol><li><b>GPU 非決定性の切り分け（約 6 GPU 時間）</b>：同一シードで決定論モードあり・なしを各 3 回回し、非決定性の分散寄与を定量化。</li><li><b>陰性対照による順位逆転実証（約 12 GPU 時間）</b>：ランダム分割 vs 空間ブロック分割（＋擬似ラベル有無）で比較し、構造監査によって順位・結論が逆転する確率と確認コスト（GPU 時間）を実証。</li><li><b>投稿パッケージ化</b>：「監査で結論が変わる条件と確認費用」および「追加 GPU 時間付きの運営 3 ルール提言」を主軸に論文を構成。</li></ol></div>
+  </section>
+
+  <section class="panel hide" id="panel-r2" data-round="r2" style="margin-top:12px">
+    <h2><span class="no">Round 2</span>相互反論・クロスレビュー（他2者の意見を読んで反論・撤回）</h2>
+    <article class="speaker gem"><div class="speaker-head"><span class="speaker-name">Gemini (agy)</span><span class="speaker-time">応答 42.0 秒</span></div><h4>1. 他 2 者の指摘のうち「最重要で即採用すべき」もの</h4>
+<ul><li><b>Claude の「単体分散とペア差分散の分離」および「MDE（最小検出差）の事前申告」</b>：単体スコアのレンジ（1〜5pt）を比較ノイズと誤認する論理の穴を塞ぎ、GPU 1枚の予算で検出可能な差の下限を定量宣言できるため。</li><li><b>GPT の「再学習前の分割・生成経路監査」と「シード間・標本間の不確実性の分離」</b>：高価な多シード学習の前にGPU消費ほぼゼロで空間重複・擬似ラベル汚染を除き、保存予測から独立群単位の信頼区間を正しく切り分けられるため。</li></ul>
+<h4>2. 他 2 者の指摘への反論・優先度の引き下げ・見落とし</h4>
+<ul><li><b>Claude の「TOST（同等性検定）」と「2手法での Kendall τ」は不採用</b>：5ペア（自由度4）でTOSTを行うと検出力不足で同等性マージンが肥大化し、「差は数pt未満」という無意味な結論しか出ない。また2手法比較では順位相関τは±1の二値にしかならず設計が破綻している。査読への非公開データ再評価も運用障壁が高く、今は不要。</li><li><b>GPT の「探索予算の事前固定」と「チェックリスト型提言」は甘い</b>：探索的開発では試行予算の自己申告を第三者が監査できず、Winner&#x27;s Curseを防げない。実行環境・計算時間の提出も既存会議のチェックリストで形骸化済みであり、「MDE未満の優位主張禁止」まで踏み込まないと単一シード競争は壊れない。</li><li><b>両者の見落とし</b>：GPU非決定性や学習発散が1回混ざるだけで5ペアの対応t区間は崩れる。ペア設計の前提として決定論設定との比較と、5回分の全生値開示が不可欠である。</li></ul>
+<h4>3. 最終的な推奨アクションプラン</h4>
+<ol><li><b>再学習前の構造監査（0〜1 GPU時間）</b> 患者・空間ブロック単位での分割と境界緩衝帯の確認、擬似ラベル生成元の遮断、前後処理込みp95遅延の条件固定を先に完了させ、構造的交絡を除去する。</li><li><b>ノイズ床とペア差の分離実測（10〜14 GPU時間）</b> ベースラインで決定論有無の分散を測り、最終2候補のみ5シードのペア学習を行う。単体SD・ペア差SD・MDE・全生値を開示し、保存予測から独立群単位のCIを別立てで報告する。</li><li><b>主張の再設計と低負担3ルール提言</b> 微小差のTOSTは避け、MDE超えの頑健性や同精度での遅延削減を主主張にする。運営へは追加GPU時間を添えて「①群分割と条件固定」「②5ペア全結果とMDE・CI開示」「③MDE未満のSOTA主張禁止」の3点を提言する。</li></ol></article>
+<article class="speaker cla"><div class="speaker-head"><span class="speaker-name">Claude (claude)</span><span class="speaker-time">応答 58.6 秒</span></div><h3>1. 他の 2 者の指摘のうち、最重要ですぐ採用すべきもの</h3>
+<ul><li><b>探索予算の差（Gemini・GPT）</b>：提案手法だけハイパラを多く試すと、ペア比較にしてもシードを増やしても、その分の上乗せは差に残る。私は Round 1 でこれを落としていた。両手法の試行回数を揃え、論文に書かせる。</li><li><b>再学習の前に分割と擬似ラベルの作られ方を監査する（GPT）</b>：GPU はほぼ使わない。もれがあると、その上で測ったばらつきはすべて無駄になる。最初にやる。</li></ul>
+<h3>2. 反論・優先度の引き下げ・見落とし</h3>
+<ul><li><b>Gemini「ペア設計でも数十シード要る」</b>：前提が抜けている。ペアの差の標準偏差は σ√(2(1−ρ)) で、ρ はペア間の相関。</li><li>σ=0.4pt・ρ=0.8 なら、0.5pt の差を検出力 80% で見るのに約 5 ペアで足りる。ρ=0.5 なら約 8 ペア。</li><li>σ=2pt なら確かに数十ペア要る。</li><li>つまり必要なペア数は、パイロットで σ と ρ を測ってから決まる。最初に決め打ちできる数ではない。</li><li><b>Gemini「ベースラインの標準偏差をノイズ床とし、それ未満の差は棄却」</b>：統計として誤り。1 手法の標準偏差と、ペアの差の平均の区間は別物で、試行を増やせば標準偏差より小さい差も検出できる。判定はペアの差の区間と、事前に決めた最小の差で行う。</li><li><b>Gemini「1 シードで上位 2 手法に絞る」</b>：選ぶのに使ったデータで最終比較もすると、勝者の呪い（選んだ手法を高く見積もりすぎること）が残る。選ぶのは検証データで、最終評価は凍結したテストで 1 回だけ行う。「分布外で +3pt」という閾値にも根拠がない。</li><li><b>GPT の p95 遅延の計測</b>：ブリーフの「静止評価と実時間遅延」は、予測が遅れて届くときの精度の話と読める。推論速度の計測は後回しでよい。</li><li><b>3 者とも見落とし</b>：ベースラインの数値を論文から書き写すと、実装の違いが手法の差に混ざる。ベースラインは自分の環境で回し直す。</li></ul>
+<h3>3. 最終的な推奨アクションプラン</h3>
+<ol><li><b>監査（GPU 0〜1 時間、人手半日）</b>：次の 4 点を表にし、ベースラインは同じ手順で回し直す。</li></ol>
+<ul><li>分割の単位と近い重複</li><li>擬似ラベルを作ったモデルの学習範囲</li><li>両手法の探索の試行回数</li><li>チェックポイントの選び方</li></ul>
+<ol><li><b>パイロットで必要なペア数を決める（約 16 GPU 時間）</b></li></ol>
+<ul><li>2 手法 × 5 ペアに加え、決定論モードのあり・なしを回す。</li><li>σ と ρ から検出できる最小の差を出す。</li><li>予算内で足りなければ回数は足さず、「差は δ 未満」（同等性検定）を主張にする。</li></ul>
+<ol><li><b>保存した予測で区間と順位の逆転を出す</b></li></ol>
+<ul><li>患者やシーンの単位で bootstrap する（CPU だけ）。</li><li>ランダム分割と空間ブロック分割で、順位が逆転する割合を出す（約 13 GPU 時間）。</li><li>運営への提言は次の 3 つに揃える。</li><li>① 探索予算と選び方の事前固定・申告</li><li>② 群単位で出したペアの差の区間</li><li>③ 実行環境と推論条件（遅れを含む）の提出</li></ul></article>
+<article class="speaker gpt"><div class="speaker-head"><span class="speaker-name">GPT (codex)</span><span class="speaker-time">応答 104.9 秒</span></div><h4>1. <b>他 2 者の指摘のうち「最重要で即採用すべき」もの</b></h4>
+<p>Claudeの「単一手法のSDではなくペア差のSDを見る」と、Geminiの「探索予算の交絡・テスト集合のロック」。必要反復数は前者に依存し、後者の選択バイアスはシードを増やしても消えない。</p>
+<h4>2. <b>他 2 者の指摘への反論・優先度の引き下げ・見落とし</b></h4>
+<p>Geminiの「SDをノイズ床として、それ未満の優位主張を禁止」は撤回すべき。SDは検出限界ではない。GPU非決定性も対応設計を無効にせず、ペア差に残る変動として扱える。「数十シード必須」もペア差の分散未測定では断定できない。</p>
+<p>Claudeの「MDE未満ならTOST」も前提が違う。MDEは予算・分散・検出力で決まるが、同等性の許容幅δは用途から独立に定める。TOSTにも検出力不足はあり、差の不検出を同等性に読み替える救済策にはならない。両者が提案した詳細な分散分解は、最低限の評価では後回しにする。</p>
+<h4>3. <b>最終的な推奨アクションプラン</b></h4>
+<ol><li><b>学習前に監査・固定。</b>群／空間分割、境界、擬似ラベル生成元を監査。主指標・単位・δ・探索予算・選択規則・試行数を固定し、候補確定までテストを封印する。</li></ol>
+<ol><li><b>探索に未使用の5シードで最終2手法を比較。</b>データ順・拡張乱数を可能な範囲で共有し、全ペア差・平均差・95%CIを公開。1学習T時間なら10T。私のRound1の対応t区間は、差の正規性を仮定した固定テスト上の評価に限る。5ペアは検出力を保証しない。実用的優位は区間下限&gt;δ。同等性は有意水準5%のTOSTで90%CI全体が±δ内の場合だけ認める。広い区間で両方示せなければ未確定とする。</li></ol>
+<ol><li><b>保存予測で評価を補強。</b>独立患者／シーンを両手法で共通に再標本化し、標本不確実性を別記。遅延は同一条件で前後処理込みp95を測る。運営の必須提出は「分割・選択規則」「全ペア差と区間」「推論条件・総計算費用」の3点。研究の主張は、監査で結論が変わる条件と確認費用に置く。</li></ol></article>
+  </section>
+
+  <section class="panel hide" id="panel-r1" data-round="r1" style="margin-top:12px">
+    <h2><span class="no">Round 1</span>ブラインド独立レビュー（互いの意見を見ずに回答）</h2>
+    <article class="speaker gem"><div class="speaker-head"><span class="speaker-name">Gemini (agy)</span><span class="speaker-time">応答 57.1 秒</span></div><h4>1. <b>評価できる強み</b></h4>
+<ul><li><b>現実的な資源制約の設定</b>: コンシューマーGPU 1〜2枚（RTX 5070 12GB）を前提に、理想論（数十シード反復）ではなく「最低限のプロトコル」を問う設計は実務価値が高い。</li><li><b>確率分散と構造的交絡の分離</b>: シード・GPU非決定性（1〜5pt変動）だけでなく、物理的重複・擬似ラベルリーク・推論条件の交絡・実時間遅延を同列の脅威とした着眼は的確。</li><li><b>制度設計までの射程</b>: 統計手法に留まらず、小予算研究の問いの立て方や査読・コンペの評価ルール変更まで一体で扱っている。</li></ul>
+<h4>2. <b>査読で必ず突かれる弱点・交絡・統計上の穴</b></h4>
+<ul><li><b>検出力不足の数値矛盾</b>: 非決定性等で1〜5pt動くタスクで0.3〜1.0ptの差を検出するにはペア設計でも数十シード級が要る。GPU 1枚で回せる3〜5シードでは検出力が不足し第二種の過誤を招く。</li><li><b>ペア設計の崩れと探索予算の交絡</b>: 非決定性カーネル下では同一シードでも厳密なペア性が保てない。さらに提案法のみハイパラ探索を厚くすれば、ペア比較でも優位性は完全に交絡する。</li><li><b>空間・タスク相関によるCI過小評価</b>: 検証領域に物理的重複があるままサンプル単位の検定やブートストラップを行うと有効標本サイズが水増しされ、偽陽性が量産される。</li><li><b>事前登録の実効性欠如</b>: 探索的開発では試行錯誤が避けられず、事前登録だけでは多重比較（Winner&#x27;s Curse）や後出し登録を防げない。テスト集合のロック運用など歯止めが欠けている。</li></ul>
+<h4>3. <b>GPU時間対効果が最も高い追加実験・分析提案</b></h4>
+<ul><li><b>ノイズ床の分散分解（RTX 5070で3〜6時間）</b>: ベースライン単体で「決定論設定 vs 非決定性」「5シード反復」「推論条件変更」の分散寄与を実測し、SDをノイズ床と定義してそれ未満の差を棄却する基準を作る。</li><li><b>2段階絞り込み＋ブロック・ブートストラップ（最終学習4〜8時間＋分析1時間）</b>: 探索は1シードで上位2手法に絞り、最終比較のみ3〜5シードのペア学習を実施。空間・群単位のリサンプリングで効果量と95%CIを出す。</li><li><b>交絡・リーク陰性対照テスト（2〜4時間）</b>: 物理的重複を除いた分割、擬似ラベル除去、実時間遅延固定で再評価し、順位逆転の有無を最小コストで実証する。</li></ul>
+<h4>4. <b>投稿戦略・主張の切り方への提言</b></h4>
+<ul><li><b>微小SOTA競争を降り「ノイズ床超え・パレート改善」へ転換</b>: 0.01ptの差を追わず、同一精度での遅延・VRAM削減、リーク排除後の頑健性（例：分布外で+3pt超）、失敗機序の解明を主主張に据えれば、小予算でもトップ会議で評価される。</li><li><b>評価ルール変更は低負担な3点に絞る</b>: ①ベースラインのシード分散（ノイズ床）開示、②空間・時間・群単位の分割と推論条件の固定・明記、③ノイズ床未満の差での「SOTA・優位」主張禁止と効果量・CI併記、の3点なら査読・コンペ双方に導入しやすい。</li></ul></article>
+<article class="speaker cla"><div class="speaker-head"><span class="speaker-name">Claude (claude)</span><span class="speaker-time">応答 46.2 秒</span></div><ol><li><b>評価できる強み</b></li></ol>
+<ul><li>問題を一文で示せている。主張される差は 0.3〜1.0pt なのに、シードと GPU の非決定性だけで 1〜5pt 動く、という対比である。</li><li>ずれの原因を 4 つに分けている（シードと非決定性、止めた評価と実時間の遅れ、検証領域の重なりと擬似ラベルのもれ、推論条件）。この 4 つはそのまま実験の軸になる。</li><li>GPU 1 枚（12GB）という制約を最初から置いている。提案が現場で使えるかどうかで判断できる。</li></ul>
+<ol><li><b>査読で必ず突かれる弱点・交絡・統計上の穴</b></li></ol>
+<ul><li>「1〜5pt 動く」の出典、タスク、シード数が書かれていない。これが最大と最小の差なら、5 シードでは標準偏差の約 2.3 倍になる。標準偏差に直すと 0.4〜2pt なので、0.3〜1.0pt の主張がすべて誤差の範囲内とは言えない。さらに、ばらつきの大きいタスクだけを選んだ偏りも疑われる。</li><li>比べているのは「手法間の差のばらつき」ではなく「1 手法のスコアのばらつき」である。同じシードとデータ順で 2 手法をペアにすれば、差のばらつきは大きく縮みうる。この点を分けないと、論の中心が崩れる。</li><li>ばらつきの原因が混ざっている。初期値、データ順、GPU の非決定性、評価データの標本誤差は、それぞれ対処法が違う。分けて測らないと「シードを増やせ」という処方が正しいかどうか言えない。</li><li>問い 2 の「0.01」は単位が分からない（0.01pt なのか 1pt なのか）。物差しが決まらないまま検出力を論じている。また空間相関があるデータで画素やタイル単位の bootstrap を使うと、区間が狭く出すぎる。複数タスク・複数指標を比べるときの多重比較の扱いもない。</li></ul>
+<ol><li><b>GPU時間対効果が最も高い追加実験・分析提案</b>（1 回の学習を約 1 時間と仮定）</li></ol>
+<ul><li><b>(a) 公開されたリーダーボードとモデルカードの読み直し</b>（GPU 0、人手で 2〜3 日）：上位どうしの差のうち、評価データの大きさから見た標本誤差に収まるものの割合を出す。これだけで論の土台になる。</li><li><b>(b) ばらつきの分解</b>（約 16 GPU 時間）：2 手法をペアで 5 シードずつ回す（10 回）。加えて、同じシードで決定論モードのあり・なしを各 3 回回す（6 回）。1 手法ごとの標準偏差とペアの差の標準偏差を並べて示す。</li><li><b>(c) 順位がひっくり返るか</b>（約 13 GPU 時間）：ランダム分割と空間ブロック分割で、2 手法を 3 シードずつ学習する（12 回）。遅れ込みの評価は推論だけ足す（約 1 時間）。順位の一致度（Kendall の τ）と、順位が逆転する確率を出す。</li></ul>
+<ol><li><b>投稿戦略・主張の切り方への提言</b></li></ol>
+<ul><li>「SOTA 競争を壊す」ではなく、次のように切る。予算から計算した検出できる最小の差（MDE）を事前に宣言する。それより小さい差は、同等性検定（TOST）で「差は δ 未満」と示す。「0.01 の差」への反論にはこれで答えられる。小さな差を見つけられない研究ではなく、差の上限を示す研究として出す。</li><li>出す先は Datasets &amp; Benchmarks 系の枠か、評価・再現性のワークショップにする。運営向けのルール 3 つは、それぞれ追加で何 GPU 時間かかるかを添えて出す。3 つとは、①ペアの差と区間の記載を必須にする、②ペアで 5 シード以上回すか MDE を申告する、③評価データをブロックで分け、非公開データで評価し直す。運営の負担が見えない提言は採用されない。</li></ul></article>
+<article class="speaker gpt"><div class="speaker-head"><span class="speaker-name">GPT (codex)</span><span class="speaker-time">応答 90.3 秒</span></div><ol><li><b>評価できる強み</b></li></ol>
+<ul><li>微差の順位を、学習乱数だけでなく空間リーク・擬似ラベル・実時間遅延まで含めて問い直している。</li><li>GPU1枚という制約が明確で、「結論の信頼性と計算費用」を研究対象にできる。</li></ul>
+<ol><li><b>査読で必ず突かれる弱点・交絡・統計上の穴</b></li></ol>
+<ul><li>「改善0.3〜1.0ポイント」「変動1〜5ポイント」は、対象タスク・試行数・変動幅の定義がない。資料内では根拠未提示で、順位逆転の実証にはなっていない。</li><li>シード差とGPU非決定性を切り分ける設計がない。データ順、拡張、数値精度、実装環境、チェックポイント選択も未規定で、手法差に交絡する。</li><li>物理的重複を警戒する一方、分割単位・境界・擬似ラベル生成元が未規定。画素／パッチを独立標本として扱えば、信頼区間も過小になる。</li><li>探索予算・多重比較・停止規則がない。「0.01」の尺度も不明。差を検出できないことは、同等性の証明ではない。</li></ul>
+<ol><li><b>GPU時間対効果が最も高い追加実験・分析提案</b></li></ol>
+<ul><li><b>条件を凍結して5ペア比較。</b>主指標・実用上の最小差・探索予算・試行数を事前固定。分割・データ順・拡張乱数を揃え、全ペア差と平均差、対応tの95%区間を公開する。分布仮定を明記し、5ペアを検出力の保証にしない。1学習T時間なら計10T、T＝1なら10 GPU時間。</li><li><b>再学習前に分割と生成経路を監査。</b>患者／シーンID、座標、近重複、擬似ラベル生成モデルの学習範囲を確認。空間分割では境界の緩衝帯も検討する。小規模データの計画値として人手2〜4時間＋GPU0〜1時間。汚染修正後の再学習は上記に計上。</li><li><b>保存予測から不確実性と運用性能を再評価。</b>患者／独立シーン単位で再標本化し、学習シード間の区間とは分けて報告。同一精度・バッチでウォームアップとGPU同期を行い、前後処理込みp95遅延も測る。計画値はCPU約1時間＋GPU0.5〜1時間。</li></ul>
+<ol><li><b>投稿戦略・主張の切り方への提言</b></li></ol>
+<ul><li>0.01の検出を必須にせず、「監査によって結論がどれだけ変わり、その確認に何時間かかるか」を主張の核にする。現状は提案段階。評価系ワークショップを入口に、トップ会議を狙うなら複数タスクで効果と適用限界を実証する。</li><li>運営変更は①分割・探索予算・選択規則の事前固定、②最終候補の複数ペア結果と差の区間公開、③実行環境・推論条件・計算時間の提出、の3点に絞る。</li></ul></article>
+  </section>
+
+  <div class="share-row">
+    <a class="share-btn" href="https://x.com/intent/tweet?text=Gemini%C3%97Claude%C3%97GPT%20%E3%81%AE3%E8%80%85%E8%87%AA%E5%8B%95%E3%83%87%E3%82%A3%E3%83%99%E3%83%BC%E3%83%88%E5%AE%9F%E9%8C%B2%EF%BC%9A%E5%8D%98%E4%B8%80%E3%82%B7%E3%83%BC%E3%83%89%E3%83%BB%E5%B0%8F%E5%B9%85%E6%94%B9%E5%96%84%E3%81%AE%E3%83%99%E3%83%B3%E3%83%81%E3%83%9E%E3%83%BC%E3%82%AF%E7%AB%B6%E4%BA%89%E3%82%92%E3%81%A9%E3%81%86%E5%A3%8A%E3%81%99%E3%81%8B%EF%BC%9AGPU%201%20%E6%9E%9A%E3%81%AE%E5%8E%B3%E5%AF%86%E8%A9%95%E4%BE%A1%E3%83%97%E3%83%AD%E3%83%88%E3%82%B3%E3%83%AB%0A%23TrioDebate%20%23LLM&url=https%3A//researchnote.org/trio-debate/library/ml-eval-rigor/" target="_blank" rel="noopener">X でこのディベートをシェア ↗</a>
+    <a class="btn" style="color:var(--ink);border-color:var(--line)" href="/library/">← 図書館一覧へ戻る</a>
+    <a class="btn" style="color:var(--accent);border-color:var(--accent)" href="/">このハーネスの仕組み＆コードを見る →</a>
+  </div>
+
+  <section class="card">
+    <h3 style="margin-top:0">他の公開ディベートを読む</h3>
+    <ul style="margin:0"><li><a href="/library/harness-vs-wrapper/">自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？</a>（AIハーネス・設計）</li><li><a href="/library/triton-vs-cuda/">Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件</a>（GPU・CUDA 最適化）</li></ul>
+  </section>
+</main>
+
+<script>
+const tabs = document.querySelectorAll('.tab');
+const panels = document.querySelectorAll('.panel');
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.remove('on'));
+  t.classList.add('on');
+  const k = t.dataset.tab;
+  panels.forEach(p => {
+    p.classList.toggle('hide', k !== 'all' && p.dataset.round !== k);
+  });
+  window.scrollTo({top: Math.min(window.scrollY, 260), behavior: 'smooth'});
+}));
+</script>
+<script async src="https://unei-dash.web.app/pv.js" data-site="researchnote"></script>
+</body>
+</html>

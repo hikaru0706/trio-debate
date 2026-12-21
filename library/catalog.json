@@ -1,0 +1,32 @@
+[
+  {
+    "slug": "harness-vs-wrapper",
+    "category": "harness",
+    "category_label": "AIハーネス・設計",
+    "title": "自前ハーネス（API直叩き）vs 公式CLIラッパー：2026年の損益分岐点はどこか？",
+    "subtitle": "定額サブスク枠を活かす外側オーケストレーションの限界と、ハイブリッド構成の勝ち筋を 3 社が徹底討論。",
+    "tags": ["AIエージェント", "ハーネス設計", "CLIラッパー", "コスト最適化"],
+    "brief": "briefs/harness-vs-wrapper.md",
+    "case": "library/cases/harness-vs-wrapper.md"
+  },
+  {
+    "slug": "triton-vs-cuda",
+    "category": "gpu",
+    "category_label": "GPU・CUDA 最適化",
+    "title": "Triton で止める境界線と、CUDA C++ / CuTe / PTX に降りるべき本当の条件",
+    "subtitle": "Blackwell (sm_120)・Shared Memory 101KB の壁・AI コーディング時代のカーネル最適化優先順位を 3 社が激論。",
+    "tags": ["GPU最適化", "Triton", "CUDA C++", "sm_120", "Blackwell"],
+    "brief": "briefs/triton-vs-cuda.md",
+    "case": "library/cases/triton-vs-cuda.md"
+  },
+  {
+    "slug": "ml-eval-rigor",
+    "category": "ml-eval",
+    "category_label": "ML 評価・再現性",
+    "title": "単一シード・小幅改善のベンチマーク競争をどう壊すか：GPU 1 枚の厳密評価プロトコル",
+    "subtitle": "コンシューマー GPU 1 枚の予算でペア設計・事前登録・効果量区間をどう組むか、コンペ・査読の改革案まで 3 社が議論。",
+    "tags": ["ML評価", "シード分散", "再現性", "実験設計"],
+    "brief": "briefs/ml-eval-rigor.md",
+    "case": "library/cases/ml-eval-rigor.md"
+  }
+]
