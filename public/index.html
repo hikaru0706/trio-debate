@@ -115,17 +115,17 @@ details.brief .brief-body{background:var(--paper);border:1px solid var(--line);b
 <body>
 <header class="hero">
   <div class="wrap">
-    <p class="eyebrow">Outer Orchestration Harness · Zero Dependencies · Python 320 Lines</p>
+    <p class="eyebrow">Outer Orchestration Harness · Zero Dependencies · Python 364 Lines</p>
     <h1>Trio Debate ハーネス<br>Gemini・Claude・GPT を 3 者自動ディベートさせる</h1>
     <p class="lead"><b>Antigravity CLI (<code>agy</code>)</b>・<b>Claude Code (<code>claude</code>)</b>・<b>Codex CLI (<code>codex</code>)</b> の 3 大公式 CLI を Python 標準ライブラリだけで並列オーケストレーションし、<b>定額サブスク枠のまま・読み取り専用</b>で「ブラインド独立レビュー → 相互反論 → 合意統合」を回す軽量ハーネスと公開ディベート図書館です。</p>
     <div class="hero-links">
       <a class="btn primary" href="/library/">📚 公開ディベート図書館を読む（3本）→</a>
       <a class="btn" href="https://github.com/hikaru0706/trio-debate" target="_blank" rel="noopener">GitHub リポジトリ ↗</a>
-      <a class="btn" href="#full-code">全ソースコード（320行）</a>
+      <a class="btn" href="#full-code">全ソースコード（364行）</a>
       <a class="btn" href="https://researchnote.org/harness/">姉妹ノート：生のレスポンスとハーネス</a>
     </div>
     <div class="stats">
-      <div class="stat"><b>320 行</b><span>Python 標準ライブラリのみ</span></div>
+      <div class="stat"><b>364 行</b><span>Python 標準ライブラリのみ</span></div>
       <div class="stat"><b>API 課金 ¥0</b><span>3社の公式CLI・定額枠を活用</span></div>
       <div class="stat"><b>Read-Only</b><span>稼働中GPUやリポジトリに無干渉</span></div>
       <div class="stat"><b>3 本公開中</b><span>3者討論の実録アーカイブ</span></div>
@@ -393,7 +393,7 @@ tail -f out/debate_paper.live.md</pre>
 <section id="full-code">
   <h2><span class="no">06</span>全ソースコード（<code>trio_debate.py</code>）</h2>
   <details class="fullcode">
-    <summary>trio_debate.py 全文を表示（320 行・MIT License）</summary>
+    <summary>trio_debate.py 全文を表示（364 行・MIT License）</summary>
     <div class="codebox" style="margin:0">
       <div class="codehead" style="border-radius:0"><span>trio_debate.py</span><button class="copybtn" data-copy="fullsrc">全文コピー</button></div>
       <pre class="code" id="fullsrc" style="max-height:680px">#!/usr/bin/env python3
@@ -408,8 +408,10 @@ Author: Hikaru Miyashita (https://researchnote.org/trio-debate/)
 import argparse
 import concurrent.futures
 import datetime as dt
+import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -431,6 +433,35 @@ HOME = pathlib.Path.home()
 AGY_BIN = find_bin(&quot;agy&quot;, [str(HOME / &quot;.local/bin/agy&quot;)])
 CLAUDE_BIN = find_bin(&quot;claude&quot;, [str(p) for p in sorted((HOME / &quot;.nvm/versions/node&quot;).glob(&quot;*/bin/claude&quot;), reverse=True)] if (HOME / &quot;.nvm/versions/node&quot;).exists() else [])
 CODEX_BIN = find_bin(&quot;codex&quot;, [str(p) for p in sorted((HOME / &quot;.nvm/versions/node&quot;).glob(&quot;*/bin/codex&quot;), reverse=True)] if (HOME / &quot;.nvm/versions/node&quot;).exists() else [])
+
+
+def detect_default_claude_model() -&gt; str:
+    p = HOME / &quot;.claude/settings.json&quot;
+    if p.exists():
+        try:
+            m = json.loads(p.read_text(encoding=&quot;utf-8&quot;)).get(&quot;model&quot;)
+            if m:
+                return str(m)
+        except Exception:
+            pass
+    return &quot;claude-default&quot;
+
+
+def detect_default_codex_config() -&gt; tuple[str, str | None]:
+    p = HOME / &quot;.codex/config.toml&quot;
+    model, effort = &quot;codex-default&quot;, None
+    if p.exists():
+        try:
+            txt = p.read_text(encoding=&quot;utf-8&quot;)
+            m = re.search(r&#x27;^\s*model\s*=\s*&quot;([^&quot;]+)&quot;&#x27;, txt, re.M)
+            e = re.search(r&#x27;^\s*model_reasoning_effort\s*=\s*&quot;([^&quot;]+)&quot;&#x27;, txt, re.M)
+            if m:
+                model = m.group(1)
+            if e:
+                effort = e.group(1)
+        except Exception:
+            pass
+    return model, effort
 
 MODE_PROFILES = {
     &quot;general&quot;: {
@@ -647,6 +678,18 @@ def main():
     ap.add_argument(&quot;--workdir&quot;, default=os.getcwd())
     args = ap.parse_args()
 
+    agy_model_eff = args.agy_model
+    claude_model_eff = args.claude_model or detect_default_claude_model()
+    codex_cfg_model, codex_effort = detect_default_codex_config()
+    codex_model_eff = args.codex_model or codex_cfg_model
+    codex_label = f&quot;{codex_model_eff}, reasoning={codex_effort}&quot; if codex_effort else codex_model_eff
+    chair_model = {&quot;agy&quot;: agy_model_eff, &quot;claude&quot;: claude_model_eff, &quot;codex&quot;: codex_model_eff}[args.chair]
+    display_labels = {
+        &quot;Gemini (agy)&quot;: f&quot;Gemini (agy / {agy_model_eff})&quot;,
+        &quot;Claude (claude)&quot;: f&quot;Claude (claude / {claude_model_eff})&quot;,
+        &quot;GPT (codex)&quot;: f&quot;GPT (codex / {codex_model_eff})&quot;,
+    }
+
     context = load_context(args.files)
     out_p = pathlib.Path(args.out).expanduser().resolve()
     out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -656,18 +699,19 @@ def main():
         f&quot;# 3者ディベート議事録：{args.topic}&quot;,
         &quot;&quot;,
         f&quot;- 日時：{now}&quot;,
-        f&quot;- モード：`{args.mode}` ／ 議長：`{args.chair}`&quot;,
-        f&quot;- 参加者：Gemini (`agy --model {args.agy_model}`) / Claude (`claude -p`{f&#x27; {args.claude_model}&#x27; if args.claude_model else &#x27;&#x27;}) / GPT (`codex exec`{f&#x27; {args.codex_model}&#x27; if args.codex_model else &#x27;&#x27;})&quot;,
+        f&quot;- モード：`{args.mode}` ／ 議長：`{args.chair}` (`{chair_model}`)&quot;,
+        f&quot;- 参加者：Gemini (`{agy_model_eff}` via `agy`) / Claude (`{claude_model_eff}` via `claude`) / GPT (`{codex_label}` via `codex`)&quot;,
         f&quot;- 対象資料：{&#x27;, &#x27;.join(f&#x27;`{pathlib.Path(f).name}`&#x27; for f in args.files)}&quot;,
         &quot;&quot;,
     ]
     live_p.write_text(&quot;\n&quot;.join(header + [&quot;---&quot;, &quot;&quot;, &quot;# Round 1：ブラインド独立レビュー（リアルタイム記録）&quot;, &quot;&quot;]), encoding=&quot;utf-8&quot;)
+    print(f&quot;Models: Gemini={agy_model_eff} | Claude={claude_model_eff} | GPT={codex_label} | Chair={args.chair} ({chair_model})&quot;, flush=True)
     print(f&quot;Live stream file: {live_p}  (watch with: tail -f {live_p})&quot;, flush=True)
     print(f&quot;Loaded {len(args.files)} files ({len(context):,} chars). Starting Round 1 (3-way blind parallel)...&quot;, flush=True)
 
     def append_live(name: str, text: str, sec: float):
         with live_p.open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as fp:
-            fp.write(f&quot;\n## {name} ({sec:.1f}s)\n\n{text}\n&quot;)
+            fp.write(f&quot;\n## {display_labels.get(name, name)} ({sec:.1f}s)\n\n{text}\n&quot;)
 
     r1_tasks = {
         &quot;Gemini (agy)&quot;: lambda: run_agy(round1_prompt(args.topic, context, args.mode, &quot;Gemini (agy)&quot;), args.agy_model, args.timeout),
@@ -705,10 +749,10 @@ def main():
         &quot;---&quot;, &quot;&quot;, &quot;# Round 1：ブラインド独立レビュー&quot;, &quot;&quot;,
     ]
     for k in [&quot;Gemini (agy)&quot;, &quot;Claude (claude)&quot;, &quot;GPT (codex)&quot;]:
-        md += [f&quot;## {k} ({r1_raw[k][1]:.1f}s)&quot;, &quot;&quot;, r1_texts[k], &quot;&quot;]
+        md += [f&quot;## {display_labels[k]} ({r1_raw[k][1]:.1f}s)&quot;, &quot;&quot;, r1_texts[k], &quot;&quot;]
     md += [&quot;---&quot;, &quot;&quot;, &quot;# Round 2：相互反論・クロスレビュー&quot;, &quot;&quot;]
     for k in [&quot;Gemini (agy)&quot;, &quot;Claude (claude)&quot;, &quot;GPT (codex)&quot;]:
-        md += [f&quot;## {k} ({r2_raw[k][1]:.1f}s)&quot;, &quot;&quot;, r2_texts[k], &quot;&quot;]
+        md += [f&quot;## {display_labels[k]} ({r2_raw[k][1]:.1f}s)&quot;, &quot;&quot;, r2_texts[k], &quot;&quot;]
 
     out_p.write_text(&quot;\n&quot;.join(md) + &quot;\n&quot;, encoding=&quot;utf-8&quot;)
     print(f&quot;Saved debate transcript -&gt; {out_p}&quot;, flush=True)

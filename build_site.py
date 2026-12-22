@@ -162,8 +162,8 @@ def parse_debate_md(text: str) -> dict:
     r2_raw = section(r"^# Round 2：.*$", None)
 
     def split_models(blob: str) -> list[dict]:
-        # Matches: ## Gemini (agy) (67.0s)
-        pat = re.compile(r"^## (Gemini \(agy\)|Claude \(claude\)|GPT \(codex\)) \(([0-9.]+)s\)\s*$", re.M)
+        # Matches: ## Gemini (agy) (67.0s) or ## Gemini (agy / gemini-4-neon-high) (67.0s)
+        pat = re.compile(r"^## ((?:Gemini|Claude|GPT) \([^)]+\)) \(([0-9.]+)s\)\s*$", re.M)
         ms = list(pat.finditer(blob))
         items = []
         for idx, m in enumerate(ms):

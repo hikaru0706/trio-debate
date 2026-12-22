@@ -10,8 +10,10 @@ Author: Hikaru Miyashita (https://researchnote.org/trio-debate/)
 import argparse
 import concurrent.futures
 import datetime as dt
+import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -33,6 +35,35 @@ HOME = pathlib.Path.home()
 AGY_BIN = find_bin("agy", [str(HOME / ".local/bin/agy")])
 CLAUDE_BIN = find_bin("claude", [str(p) for p in sorted((HOME / ".nvm/versions/node").glob("*/bin/claude"), reverse=True)] if (HOME / ".nvm/versions/node").exists() else [])
 CODEX_BIN = find_bin("codex", [str(p) for p in sorted((HOME / ".nvm/versions/node").glob("*/bin/codex"), reverse=True)] if (HOME / ".nvm/versions/node").exists() else [])
+
+
+def detect_default_claude_model() -> str:
+    p = HOME / ".claude/settings.json"
+    if p.exists():
+        try:
+            m = json.loads(p.read_text(encoding="utf-8")).get("model")
+            if m:
+                return str(m)
+        except Exception:
+            pass
+    return "claude-default"
+
+
+def detect_default_codex_config() -> tuple[str, str | None]:
+    p = HOME / ".codex/config.toml"
+    model, effort = "codex-default", None
+    if p.exists():
+        try:
+            txt = p.read_text(encoding="utf-8")
+            m = re.search(r'^\s*model\s*=\s*"([^"]+)"', txt, re.M)
+            e = re.search(r'^\s*model_reasoning_effort\s*=\s*"([^"]+)"', txt, re.M)
+            if m:
+                model = m.group(1)
+            if e:
+                effort = e.group(1)
+        except Exception:
+            pass
+    return model, effort
 
 MODE_PROFILES = {
     "general": {
@@ -249,6 +280,18 @@ def main():
     ap.add_argument("--workdir", default=os.getcwd())
     args = ap.parse_args()
 
+    agy_model_eff = args.agy_model
+    claude_model_eff = args.claude_model or detect_default_claude_model()
+    codex_cfg_model, codex_effort = detect_default_codex_config()
+    codex_model_eff = args.codex_model or codex_cfg_model
+    codex_label = f"{codex_model_eff}, reasoning={codex_effort}" if codex_effort else codex_model_eff
+    chair_model = {"agy": agy_model_eff, "claude": claude_model_eff, "codex": codex_model_eff}[args.chair]
+    display_labels = {
+        "Gemini (agy)": f"Gemini (agy / {agy_model_eff})",
+        "Claude (claude)": f"Claude (claude / {claude_model_eff})",
+        "GPT (codex)": f"GPT (codex / {codex_model_eff})",
+    }
+
     context = load_context(args.files)
     out_p = pathlib.Path(args.out).expanduser().resolve()
     out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -258,18 +301,19 @@ def main():
         f"# 3者ディベート議事録：{args.topic}",
         "",
         f"- 日時：{now}",
-        f"- モード：`{args.mode}` ／ 議長：`{args.chair}`",
-        f"- 参加者：Gemini (`agy --model {args.agy_model}`) / Claude (`claude -p`{f' {args.claude_model}' if args.claude_model else ''}) / GPT (`codex exec`{f' {args.codex_model}' if args.codex_model else ''})",
+        f"- モード：`{args.mode}` ／ 議長：`{args.chair}` (`{chair_model}`)",
+        f"- 参加者：Gemini (`{agy_model_eff}` via `agy`) / Claude (`{claude_model_eff}` via `claude`) / GPT (`{codex_label}` via `codex`)",
         f"- 対象資料：{', '.join(f'`{pathlib.Path(f).name}`' for f in args.files)}",
         "",
     ]
     live_p.write_text("\n".join(header + ["---", "", "# Round 1：ブラインド独立レビュー（リアルタイム記録）", ""]), encoding="utf-8")
+    print(f"Models: Gemini={agy_model_eff} | Claude={claude_model_eff} | GPT={codex_label} | Chair={args.chair} ({chair_model})", flush=True)
     print(f"Live stream file: {live_p}  (watch with: tail -f {live_p})", flush=True)
     print(f"Loaded {len(args.files)} files ({len(context):,} chars). Starting Round 1 (3-way blind parallel)...", flush=True)
 
     def append_live(name: str, text: str, sec: float):
         with live_p.open("a", encoding="utf-8") as fp:
-            fp.write(f"\n## {name} ({sec:.1f}s)\n\n{text}\n")
+            fp.write(f"\n## {display_labels.get(name, name)} ({sec:.1f}s)\n\n{text}\n")
 
     r1_tasks = {
         "Gemini (agy)": lambda: run_agy(round1_prompt(args.topic, context, args.mode, "Gemini (agy)"), args.agy_model, args.timeout),
@@ -307,10 +351,10 @@ def main():
         "---", "", "# Round 1：ブラインド独立レビュー", "",
     ]
     for k in ["Gemini (agy)", "Claude (claude)", "GPT (codex)"]:
-        md += [f"## {k} ({r1_raw[k][1]:.1f}s)", "", r1_texts[k], ""]
+        md += [f"## {display_labels[k]} ({r1_raw[k][1]:.1f}s)", "", r1_texts[k], ""]
     md += ["---", "", "# Round 2：相互反論・クロスレビュー", ""]
     for k in ["Gemini (agy)", "Claude (claude)", "GPT (codex)"]:
-        md += [f"## {k} ({r2_raw[k][1]:.1f}s)", "", r2_texts[k], ""]
+        md += [f"## {display_labels[k]} ({r2_raw[k][1]:.1f}s)", "", r2_texts[k], ""]
 
     out_p.write_text("\n".join(md) + "\n", encoding="utf-8")
     print(f"Saved debate transcript -> {out_p}", flush=True)
