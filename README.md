@@ -33,6 +33,29 @@ tail -f out/debate.live.md
 - `--mode code` — Code review, concurrency bugs, performance, security
 - `--mode paper` — ML/GPU empirical paper peer review, confounders, statistics
 
+## Interactive Session (`trio`)
+
+One session for both tools. `/research` and `/debate` switch modes; the last mode is remembered.
+
+```bash
+ln -s "$PWD/trio.py" ~/.local/bin/trio
+trio                      # opens in the last mode
+trio --debate paper       # or --research
+```
+
+| Mode | Rounds | Default models | Web search |
+|---|---|---|---|
+| `/research` | 1. research (blind, or split by `/angles`) → 2. verify only conflicting / unsourced claims → 3. synthesis (no new facts) | `gemini-helium-medium` / `sonnet`, medium / `gpt-6.2-sol`, medium; synthesis `opus`, high | on (30 + 10 per member) |
+| `/debate [general\|code\|paper]` | prompts of `trio_debate.py`: blind review → cross-rebuttal → chair synthesis | `gemini-4-neon-high` / `opus` / `gpt-6.3-astra` (effort from `~/.codex/config.toml`); chair agy | off |
+
+- Most of the cost of research is reading search results, so researchers run light models at medium effort and only the synthesis is deep.
+- A follow-up carries the previous summary as context, also across modes (research, then `/debate` to argue over the findings). `/new` starts fresh.
+- `/files` attaches files in both modes; `/model`, `/chair`, `/timeout` change the current mode; `/searches`, `/verify`, `/angles` are research-only; `/usage` shows the remaining Gemini quota.
+- Claude runs with `--safe-mode --strict-mcp-config --disable-slash-commands` (skips CLAUDE.md, memory, skills, plugins, hooks, MCP: startup context ~79k → ~4k tokens per call). Prompts reach agy through stdin, so long files do not hit the 128 KB argv limit.
+- Ctrl+C stops the round and the three CLIs (each in its own process group); the session stays open. Calls time out after 30 min (research) / 10 min (debate); `/timeout 0` removes the limit.
+- Reports go to `out/research/` and `out/debate/`, each with a token table per round and member.
+- One-shot research for scripts: `python3 trio_research.py --question "..." --out out/x.md`.
+
 ## Building the Documentation Site
 
 ```bash
