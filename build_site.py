@@ -217,6 +217,7 @@ header.hero{background:var(--code-bg);color:#f3f4f6;padding:44px 0 38px;border-b
 .eyebrow{font-size:12.5px;letter-spacing:.12em;color:#93c5fd;margin:0 0 10px;text-transform:uppercase}
 .hero h1{font-size:clamp(24px,4.6vw,36px);line-height:1.38;margin:0 0 14px}
 .hero .lead{font-size:16px;max-width:46em;margin:0 0 16px;color:#d1d5db}
+.hero :not(pre)>code{background:#2b313d;color:#f3f4f6}
 .hero-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .btn{display:inline-block;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;border:1px solid #475569;color:#f3f4f6}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
